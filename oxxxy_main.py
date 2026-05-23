@@ -1636,6 +1636,15 @@ class CanvasEditor(QWidget, ElementsMixin, EditorAutotestMixin):
                 self.is_rect_being_redefined = False
             self.get_region_info() # здесь только для установки курсора
 
+        if event.button() == Qt.ForwardButton:
+            move_to_clipboard = False
+            self.editing_ready.emit(move_to_clipboard)
+
+
+        if event.button() == Qt.BackButton:
+            move_to_clipboard = True
+            self.editing_ready.emit(move_to_clipboard)
+
         self.update()
         self.update_tools_window()
         super().mouseReleaseEvent(event)

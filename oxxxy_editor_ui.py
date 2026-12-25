@@ -1821,6 +1821,13 @@ class ToolsWindow(QWidget):
         self.parent().update()
 
     def on_parameters_changed(self):
+
+        blockers = []
+
+        for w in self.parameters_widgets:
+            b = QSignalBlocker(w)
+            blockers.append(b)
+
         self.parent().elementsParametersChanged()
         # обновление параметров инструментов
         ts = self.parent().tools_settings
@@ -1831,6 +1838,9 @@ class ToolsWindow(QWidget):
         self.parent().update()
         if self.Globals.DEBUG:
             self.parent().save_tools_settings()
+
+        for b in blockers:
+            b.unblock()
 
     def keyPressEvent(self, event):
         # это делается для того, чтобы после использования окна редактора

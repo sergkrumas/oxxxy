@@ -26,7 +26,7 @@ from functools import partial
 
 from PyQt5.QtWidgets import (QWidget, QFileDialog, QHBoxLayout, QCheckBox, QVBoxLayout,
                                     QGridLayout, QPushButton, QApplication, QScrollArea)
-from PyQt5.QtCore import (pyqtSignal, QPoint, QPointF, QRect, QTimer, Qt, QRectF, QThread)
+from PyQt5.QtCore import (pyqtSignal, QPoint, QPointF, QRect, QTimer, Qt, QRectF, QThread, QSignalBlocker)
 from PyQt5.QtGui import (QPainterPath, QColor, QKeyEvent, QBrush, QPixmap, QPaintEvent, QPainter,
                                                 QPolygon, QTransform, QPen, QLinearGradient, QCursor)
 from _utils import (build_valid_rectF, apply_blur_effect)
@@ -1562,9 +1562,15 @@ class ToolsWindow(QWidget):
         backwards_btn.setToolTip("<b>Откатиться на шаг назад</b><br>Ctrl+Z")
 
 
+        self.parameters_widgets = []
+
+        def apply_slot_callback(widget, slot_attr_name, callback):
+            slot_attr = getattr(widget, slot_attr_name)
+            slot_attr.connect(callback)
+            self.parameters_widgets.append(widget)
 
         def set_callbacks_for_sliders(widget):
-            widget.value_changed.connect(self.on_parameters_changed)
+            apply_slot_callback(widget, 'value_changed', self.on_parameters_changed)
             widget.value_changing_initiated.connect(partial(self.parent().elementsStartModificationProcess, 'sliders'))
             widget.value_changing_finished.connect(self.parent().elementsStopModificationProcess)
 
@@ -1586,7 +1592,10 @@ class ToolsWindow(QWidget):
         self.chb_toolbool.setEnabled(False)
         self.chb_toolbool.installEventFilter(self)
 
-        self.chb_toolbool.stateChanged.connect(partial(self.parent().special_change_handler, self.on_parameters_changed))
+        apply_slot_callback(self.chb_toolbool, 'stateChanged', 
+            partial(self.parent().special_change_handler, self.on_parameters_changed)
+        )
+
         first_row.addWidget(self.chb_toolbool)
 
         self.size_slider = CustomSlider(CustomSlider.TYPE_SCALAR, 180, 0.2, self.Globals.ENABLE_FLAT_EDITOR_UI)

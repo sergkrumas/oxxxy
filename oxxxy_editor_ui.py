@@ -1831,6 +1831,36 @@ class ToolsWindow(QWidget):
 
     def on_parameters_changed(self):
 
+
+        depth = 0
+
+        def trace_tree(frame, event, arg):
+            nonlocal depth
+            if event == 'call':
+                code = frame.f_code
+                # игнорируем служебные вызовы самого модуля print/sys при выводе
+                if code.co_name == 'write':
+                    return
+
+                filename = code.co_filename.split('/')[-1]
+
+                if filename.endswith((r"json\encoder.py", r"lib\codecs.py")):
+                    return
+
+                indent = "    " * depth
+                # выводим стрелку, имя функции и файл:строку
+
+                print(f"{indent} > {code.co_name}()  [{filename}:{frame.f_lineno}]")
+                depth += 1
+                
+            elif event == 'return':
+                if frame.f_code.co_name != 'write':
+                    depth = max(0, depth - 1)
+                    
+            return trace_tree
+
+        sys.settrace(trace_tree)
+
         blockers = []
 
         for w in self.parameters_widgets:
@@ -1850,6 +1880,8 @@ class ToolsWindow(QWidget):
 
         for b in blockers:
             b.unblock()
+
+        sys.settrace(None)
 
     def keyPressEvent(self, event):
         # это делается для того, чтобы после использования окна редактора

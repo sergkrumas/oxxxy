@@ -57,6 +57,7 @@ class CustomSlider(QWidget):
 
     def __init__(self, _type, width, default_value, flat_look):
         super().__init__()
+        self._value = 0.0
         if _type == self.TYPE_PALETTE:
             self.default_value = 0.01
             self.value = 0.01
@@ -89,6 +90,15 @@ class CustomSlider(QWidget):
         if self.type == self.TYPE_PALETTE:
             self.flat_look = True
         self.refresh_image()
+
+    @property
+    def value(self):
+        return self._value
+
+    @value.setter
+    def value(self, _value):
+        print('investigation setter')
+        self._value = _value
 
     def resizeEvent(self, event):
         self.refresh_image()

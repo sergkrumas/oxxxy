@@ -507,10 +507,14 @@ class ElementsMixin(ElementsTransformMixin, ElementsTextEditElementMixin, Elemen
     def active_element(self, el):
         self.elementsTextElementDeactivateEditMode()
         self._active_element = el
-        if el:
-            # чтобы активный элемент выделялся кликом, а не прямоугольником
-            if el.width: # предотвращение краша при нанесении
-                self.elementsSetSelected([el])
+
+        # - (26 дек 26) код ниже вызывает блокировку слайдеров:
+        # они вроде бы устанавливаются в нужное значение,
+        # но потом слайдеры отскивают обратно, в итоге UI полностью теряет работоспособность 
+        # if el:
+        #     # чтобы активный элемент выделялся кликом, а не прямоугольником
+        #     if el.width: # предотвращение краша при нанесении
+        #         self.elementsSetSelected([el])
 
     def elementsCreateBackgroundPictures(self, option, offset=None):
         if offset is None:

@@ -546,6 +546,8 @@
               - активируется блокировка взаимодействия с клавиатурой до отпускания левой кнопки мыши
   - код перенесён, осталось лишь доработать UX и убрать некоторые баги
   - UX: сделал временное решение для того, чтобы при назначении активной пометкой, эта пометка ещё дополнительно выделялась
+      - (26 дек 26) коммит https://github.com/sergkrumas/oxxxy/commit/c20c6a4096fc971f100cb9e74a282665d4018d09
+      - (26 дек 26) проблема этого временного решения была в том, что слайдеры больше нельзя установить в нужные положения, они сразу же отскакивают
   - инструмент «Текст»: задание размера через панель инструментов отключена. Также отключено задание размеров и подложки (у подложки можно выкрутить полную прозрачность)
   - (12 май 24) исправил все косяки, которые нашёл прямо сейчас. Другие косяки и краши, если они найдутся, будут исправлены в дальнейшем. Пока можно считать, что всё вроде бы ОК
     - уменьшил начальный размер шрифта для пометки «Текст»
@@ -708,4 +710,142 @@
           with QSignalBlocker(self.check):
               self.check.setChecked(not self.check.isChecked())
           ```
+  - (26 дек 26) отменил коммит https://github.com/sergkrumas/oxxxy/commit/c20c6a4096fc971f100cb9e74a282665d4018d09
+      - что было сделано?
+        - в функции `on_parameters_change` мониторился стек вызовов всех вложенных вызываемых функций. Затем через UI меняем значение любого слайдера, например, слайдера прозрачности, в итоге во стандартном выходе получится такое
+          ```
+          investigation setter
+          investigation setter
+          investigation setter
+          investigation setter
+          investigation setter
+          investigation setter
+          investigation setter
+          investigation setter
+          investigation setter
+          investigation setter
+          investigation setter
+          investigation setter
+          investigation setter
+          investigation setter
+           > elementsParametersChanged() [elements.py:3058]
+             > active_element() [elements.py:502]
+             > elementsPrepareElementCopyForModifications() [elements.py:3035]
+               > elementsCreateNew() [elements.py:1470]
+                 > elementsFilter() [elements.py:1568]
+                   > elementsModificationSlotsFilter() [elements.py:1564]
+                 > __init__() [elements.py:88]
+                 > elementsAppendElementToMS() [elements.py:1458]
+               > elementsCopyElementData() [elements.py:1392]
+             > elementsSetSelected() [elements.py:1503]
+               > _elementsSetSelectedPreReset() [elements.py:1496]
+               > active_element() [elements.py:506]
+                 > elementsTextElementDeactivateEditMode() [elements_textedit.py:152]
+                   > elementsTextElementIsActiveElement() [elements_textedit.py:184]
+                     > active_element() [elements.py:502]
+                     > elementsTextElementIsElementActiveElement() [elements_textedit.py:179]
+                 > elementsSetSelected() [elements.py:1503]
+                   > _elementsSetSelectedPreReset() [elements.py:1496]
+                   > prepare_selection_box_widget() [elements_transform.py:302]
+                     > elementsFilter() [elements.py:1568]
+                       > elementsModificationSlotsFilter() [elements.py:1564]
+                     > update_selection_box_widget() [elements_transform.py:310]
+                       > get_selection_area() [elements.py:299]
+                         > get_size_rect() [elements.py:276]
+                         > get_transform_obj() [elements.py:355]
+                           > calculate_absolute_position() [elements.py:265]
+                   > elementsActiveElementParamsToPanelSliders() [elements.py:1414]
+                     > active_element() [elements.py:502]
+                     > active_element() [elements.py:502]
+                     > value() [_sliders.py:98]
+          investigation setter
+                     > value() [_sliders.py:98]
+          investigation setter
+                     > value() [_sliders.py:98]
+          investigation setter
+                     > set_ui_on_toolchange() [oxxxy_editor_ui.py:1295]
+                       > eventFilter() [oxxxy_editor_ui.py:1768]
+                         > elementsGetLastElement() [elements.py:1378]
+                           > elementsFilter() [elements.py:1568]
+                             > elementsModificationSlotsFilter() [elements.py:1564]
+                         > elementsIsSpecialCase() [elements.py:1627]
+                           > elementsGetLastModSlot() [elements.py:1463]
+                             > elementsModificationSlotsFilter() [elements.py:1564]
+                       > eventFilter() [oxxxy_editor_ui.py:1768]
+                         > elementsGetLastElement() [elements.py:1378]
+                           > elementsFilter() [elements.py:1568]
+                             > elementsModificationSlotsFilter() [elements.py:1564]
+                         > elementsIsSpecialCase() [elements.py:1627]
+                           > elementsGetLastModSlot() [elements.py:1463]
+                             > elementsModificationSlotsFilter() [elements.py:1564]
+                       > eventFilter() [oxxxy_editor_ui.py:1768]
+                         > elementsGetLastElement() [elements.py:1378]
+                           > elementsFilter() [elements.py:1568]
+                             > elementsModificationSlotsFilter() [elements.py:1564]
+                         > elementsIsSpecialCase() [elements.py:1627]
+                           > elementsGetLastModSlot() [elements.py:1463]
+                             > elementsModificationSlotsFilter() [elements.py:1564]
+                       > eventFilter() [oxxxy_editor_ui.py:1768]
+                         > elementsGetLastElement() [elements.py:1378]
+                           > elementsFilter() [elements.py:1568]
+                             > elementsModificationSlotsFilter() [elements.py:1564]
+                         > elementsIsSpecialCase() [elements.py:1627]
+                           > elementsGetLastModSlot() [elements.py:1463]
+                             > elementsModificationSlotsFilter() [elements.py:1564]
+                       > change_ui_text() [oxxxy_editor_ui.py:1278]
+               > prepare_selection_box_widget() [elements_transform.py:302]
+                 > elementsFilter() [elements.py:1568]
+                   > elementsModificationSlotsFilter() [elements.py:1564]
+                 > update_selection_box_widget() [elements_transform.py:310]
+                   > get_selection_area() [elements.py:299]
+                     > get_size_rect() [elements.py:276]
+                     > get_transform_obj() [elements.py:355]
+                       > calculate_absolute_position() [elements.py:265]
+             > elementsSetElementParameters() [elements.py:1224]
+               > get_color() [_sliders.py:260]
+                 > value() [_sliders.py:94]
+               > value() [_sliders.py:94]
+               > value() [_sliders.py:94]
+               > value() [_sliders.py:94]
+             > construct_selection_path() [elements.py:326]
+               > elementsGetPenFromElement() [elements.py:2333]
+           > tool_data_dict_from_ui() [oxxxy_editor_ui.py:1326]
+             > value() [_sliders.py:94]
+             > value() [_sliders.py:94]
+             > value() [_sliders.py:94]
+           > save_tools_settings() [oxxxy_main.py:2009]
+             > __new__() [_utils.py:278]
+             > set_data() [_utils.py:296]
+               > read_data() [_utils.py:305]
+                 > get_filepath() [_utils.py:289]
+                   > dirname() [ntpath.py:247]
+                     > split() [ntpath.py:206]
+                       > _get_bothseps() [ntpath.py:35]
+                       > splitdrive() [ntpath.py:150]
+                   > join() [ntpath.py:103]
+                     > splitdrive() [ntpath.py:150]
+                     > splitdrive() [ntpath.py:150]
+                 > exists() [genericpath.py:16]
+                 > load() [__init__.py:274]
+                   > loads() [__init__.py:299]
+                     > decode() [decoder.py:332]
+                       > raw_decode() [decoder.py:343]
+               > get_filepath() [_utils.py:289]
+                 > dirname() [ntpath.py:247]
+                   > split() [ntpath.py:206]
+                     > _get_bothseps() [ntpath.py:35]
+                     > splitdrive() [ntpath.py:150]
+                 > join() [ntpath.py:103]
+                   > splitdrive() [ntpath.py:150]
+                   > splitdrive() [ntpath.py:150]
+               > exists() [genericpath.py:16]
+               > dump() [__init__.py:120]
+           > __exit__() [contextlib.py:139]
+             > _debug_trace_calls() [oxxxy_editor_ui.py:75]
+
+          ```
+          - investigation setter отображает задание любого значения слайдера
+          - видно, что `elementsSetSelected` вызывается 2 раза, что вообще-то ненормально
+          - в комменте отменнённого коммита было написано, что он был сделан для того, что элементы можно было выделять кликом, а не только прямоугольником. Однако, я уже что-то изменил, и отмена этого коммита не сломало выделение кликом! Интересно.
+          - однако что бы там ни было, злоебучий баг одолён благодаря анализу вызовов. Вероятно, что в коде есть ещё проблемы, то есть, переплетены или дублированы вызовы, но это надо изучать по багам
 

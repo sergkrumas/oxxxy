@@ -694,3 +694,18 @@
       - исправил источник этого раздражения
   - (23 май 26) forward-кнопка мыши теперь делает скриншот, а back-кнопка мыши сохраняет его в буфер обмена
       - (25 дек 26) я уже и забыл про это :D
+
+  - (26 дек 26) ((10 апр 26)) блокировка сигналов
+      - 1й способ
+          ```
+          blocker = QSignalBlocker(self.check)
+          self.check.setChecked(not self.check.isChecked())
+          !!!! когда blocker уничтожится - блокировка снимется
+          !!!! или можно просто вызвать blocker.unblock()
+          ```
+      - 2й способ
+          ```
+          with QSignalBlocker(self.check):
+              self.check.setChecked(not self.check.isChecked())
+          ```
+

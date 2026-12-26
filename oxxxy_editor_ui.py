@@ -1867,29 +1867,34 @@ class ToolsWindow(QWidget):
             self.parent().save_tools_settings()
         self.parent().update()
 
+
+    def _on_parameters_changed_core(self):
+        blockers = []
+
+        for w in self.parameters_widgets:
+            b = QSignalBlocker(w)
+            blockers.append(b)
+
+        self.parent().elementsParametersChanged()
+        # обновление параметров инструментов
+        ts = self.parent().tools_settings
+        # инструменты и их параметры
+        values = ts.get("values", {})
+        values.update({self.current_tool: self.tool_data_dict_from_ui()})
+        ts.update({"values": values})
+        self.parent().update()
+        if self.Globals.DEBUG:
+            self.parent().save_tools_settings()
+
+        for b in blockers:
+            b.unblock()
+
     def on_parameters_changed(self):
-
-        with _debug_trace_calls():
-
-            blockers = []
-
-            for w in self.parameters_widgets:
-                b = QSignalBlocker(w)
-                blockers.append(b)
-
-            self.parent().elementsParametersChanged()
-            # обновление параметров инструментов
-            ts = self.parent().tools_settings
-            # инструменты и их параметры
-            values = ts.get("values", {})
-            values.update({self.current_tool: self.tool_data_dict_from_ui()})
-            ts.update({"values": values})
-            self.parent().update()
-            if self.Globals.DEBUG:
-                self.parent().save_tools_settings()
-
-            for b in blockers:
-                b.unblock()
+        if self.Globals.DEBUG:
+            with _debug_trace_calls():
+                self._on_parameters_changed_core()
+        else:
+            self._on_parameters_changed_core()
 
     def keyPressEvent(self, event):
         # это делается для того, чтобы после использования окна редактора

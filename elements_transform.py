@@ -66,7 +66,7 @@ class ElementsTransformMixin():
         self.scale_rastr_source = None
         self.rotate_rastr_source = None
         self.translate_rastr_source = None
-        self.load_svg_cursors()
+        self.load_cursors()
 
         self.cyclic_select_activated = False
 
@@ -74,7 +74,7 @@ class ElementsTransformMixin():
 
 
 
-    def load_svg_cursors(self):
+    def load_cursors(self):
         cursors_folder_path = os.path.join(os.path.dirname(__file__), "cursors")
         filepath_scale_svg = os.path.join(cursors_folder_path, "scale.svg")
         filepath_rotate_svg = os.path.join(cursors_folder_path, "rotate.svg")

@@ -307,21 +307,27 @@ class ElementsTransformMixin():
         if update_widget:
             self.canvas_update_selection_box_widget()
 
-    def canvas_update_selection_box_widget(self):
+    def canvas_update_selection_box_widget(self, transformation_ongoing=False, debug_mw=None):
         self.selection_box = None
         if len(self.selected_items) == 1:
-            self.selection_box = self.selected_items[0].get_selection_area(canvas=self)
+            self.selection_box = self.selected_items[0].get_selection_area(canvas=self,
+                transformation_ongoing=transformation_ongoing,
+                debug_mw=debug_mw
+            )
         elif len(self.selected_items) > 1:
             bounding_box = QRectF()
             for el in self.selected_items:
-                bounding_box = bounding_box.united(el.get_selection_area(canvas=self).boundingRect())
+                bounding_box = bounding_box.united(
+                    el.get_selection_area(canvas=self,
+                        transformation_ongoing=transformation_ongoing,
+                        debug_mw=debug_mw).boundingRect()
+                )
             self.selection_box = QPolygonF([
                 bounding_box.topLeft(),
                 bounding_box.topRight(),
                 bounding_box.bottomRight(),
                 bounding_box.bottomLeft(),
             ])
-
 
 
 
@@ -428,8 +434,8 @@ class ElementsTransformMixin():
         pivot_point_index = (index+2) % points_count
         self.rotation_pivot_index = pivot_point_index
 
-        self.rotation_pivot_corner_pos = mtb(QPointF(self.__selection_box[self.rotation_pivot_index]))
-        self.rotation_pivot_center_pos = mtb(self.__selection_box.boundingRect().center())
+        self.rotation_pivot_corner_pos = mtc(QPointF(self.__selection_box[self.rotation_pivot_index]))
+        self.rotation_pivot_center_pos = mtc(self.__selection_box.boundingRect().center())
 
         for el in self.selected_items:
             el._rotation = el.rotation
@@ -477,7 +483,7 @@ class ElementsTransformMixin():
         for el in self.selected_items:
             # rotation component
             el.rotation = el._rotation + rotation_delta_degrees
-            if not multi_el_mode and ctrl_mod:
+            if not multi_element_mode and ctrl_mod:
                 el.rotation = self.step_rotation(el.rotation, prerotation=el.prerotation)
             # position component
             pos_radius_vector = el._position - pivot
@@ -499,7 +505,7 @@ class ElementsTransformMixin():
         translate_to_coord_origin = QTransform()
         translate_back_to_place = QTransform()
 
-        offset = self.canvasMapToViewport(self.mtc_rotation_pivot)
+        offset = self.elementsMapToViewport(self.mtc_rotation_pivot)
         translate_to_coord_origin.translate(-offset.x(), -offset.y())
         translate_back_to_place.translate(offset.x(), offset.y())
         transform = translate_to_coord_origin * self.rotation_transform * translate_back_to_place

@@ -295,7 +295,13 @@ class Element(Element2024Mixin):
         er.moveCenter(self.position)
         return er
 
-    def get_selection_area(self, canvas=None, place_center_at_origin=True, apply_global_scale=True, apply_translation=True):
+    def get_selection_area(self, canvas=None,
+            place_center_at_origin=True,
+            apply_global_scale=True,
+            apply_translation=True,
+            transformation_ongoing=False,
+            debug_mw=None):
+
         size_rect = self.get_size_rect()
         if place_center_at_origin:
             size_rect.moveCenter(QPointF(0, 0))
@@ -306,7 +312,12 @@ class Element(Element2024Mixin):
             size_rect.bottomLeft(),
         ]
         polygon = QPolygonF(points)
-        transform = self.get_transform_obj(canvas=canvas, apply_global_scale=apply_global_scale, apply_translation=apply_translation)
+        transform = self.get_transform_obj(canvas=canvas,
+            apply_global_scale=apply_global_scale,
+            apply_translation=apply_translation,
+            transformation_ongoing=transformation_ongoing,
+            debug_mw=debug_mw
+        )
         return transform.map(polygon)
 
     def is_selection_contains_pos(self, pos, canvas=None):
@@ -351,20 +362,43 @@ class Element(Element2024Mixin):
             path_center = selection_path.boundingRect().center()
             self.selection_path = selection_path.translated(-path_center)
 
-    def get_transform_obj(self, canvas=None, apply_local_scale=True, apply_translation=True, apply_global_scale=True):
+    def calculate_viewport_position(self, canvas, pos=None):
+        if pos is None:
+            pos = self.position
+        return canvas.elementsMapToViewport(pos)
+
+    def get_transform_obj(self, canvas=None,
+            apply_local_scale=True,
+            apply_translation=True,
+            apply_global_scale=True,
+            transformation_ongoing=False,
+            debug_mw=None):
+
         local_scaling = QTransform()
         rotation = QTransform()
         global_scaling = QTransform()
         translation = QTransform()
         if apply_local_scale:
             local_scaling.scale(self.scale_x, self.scale_y)
-        rotation.rotate(self.rotation)
+        if transformation_ongoing:
+            rotation.rotate(self._rotation)
+        else:
+            rotation.rotate(self.rotation)
         if apply_translation:
-            if apply_global_scale:
-                pos = self.calculate_absolute_position(canvas=canvas)
+            _pos = None
+            if transformation_ongoing:
+                _pos = self._position
+                if debug_mw:
+                    debug_mw.show_center_label(f'set_old_pos {transformation_ongoing} {_pos}')
+            if transformation_ongoing and _pos is not None:
+                pos = self.calculate_viewport_position(canvas, pos=_pos)
                 translation.translate(pos.x(), pos.y())
             else:
-                translation.translate(self.position.x(), self.position.y())
+                if apply_global_scale:
+                    pos = self.calculate_viewport_position(canvas=canvas)
+                    translation.translate(pos.x(), pos.y())
+                else:
+                    translation.translate(self.position.x(), self.position.y())
         if apply_global_scale:
             global_scaling.scale(canvas.canvas_scale_x, canvas.canvas_scale_y)
         transform = local_scaling * rotation * global_scaling * translation

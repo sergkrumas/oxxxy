@@ -678,7 +678,7 @@ class ElementsTransformMixin():
                 self.proportional_scaling_vector *= factor
 
                 self.scaling_vector = scaling_vector = self.proportional_scaling_vector = \
-                            self.board_items_scaling_snapping(False, self.proportional_scaling_vector, ep, proportional_scaling)
+                            self.canvas_items_scaling_snapping(False, self.proportional_scaling_vector, ep, proportional_scaling)
 
             if center_is_pivot:
                 scaling_x_axis = - scaling_x_axis
@@ -866,6 +866,7 @@ class ElementsTransformMixin():
 
             painter.setOpacity(1.0)
 
+            self.canvas_SCALE_selected_items_draw_monitor(painter)
 
 
 

@@ -20,6 +20,7 @@
 
 from _utils import *
 import sys
+import math
 
 # TODO: потом надо будет сделать импорты через запятую
 from PyQt5.QtWidgets import *
@@ -585,7 +586,7 @@ class CanvasSnappingMixin():
         if (up or down):
 
             # in screen pixels
-            VECTOR_LENGTH_FACTOR = self.SNAPPING.one_key_selected_items_scaling_factor
+            VECTOR_LENGTH_FACTOR = 20.0 #self.SNAPPING.one_key_selected_items_scaling_factor
 
             if up:
                 pass
@@ -605,9 +606,9 @@ class CanvasSnappingMixin():
             self.scaling_active_point_index = self.PTWS_scaling_active_point_index
 
             with disable_cursor_snapping(self.SNAPPING):
-                self.canvas_START_selected_items_SCALING(None)
-                self.canvas_DO_selected_items_SCALING(parameter_pos)
-                self.canvas_FINISH_selected_items_SCALING(None)
+                self.canvas_START_selected_elements_SCALING(None)
+                self.canvas_DO_selected_elements_SCALING(parameter_pos)
+                self.canvas_FINISH_selected_elements_SCALING(None)
 
             self.canvas_SCALE_selected_items_choose_nearest_corner()
             self.PTWS = False
@@ -622,6 +623,8 @@ class CanvasSnappingMixin():
             if self.PTWS_draw_monitor:
                 self.canvas_SCALE_selected_items_choose_nearest_corner()
 
+
+        self.update()
 
 # для запуска программы прямо из этого файла при разработке и отладке
 if __name__ == '__main__':

@@ -2153,6 +2153,7 @@ class CanvasEditor(QWidget, ElementsMixin, EditorAutotestMixin):
         self.update()
 
     def keyReleaseEvent(self, event):
+        key = event.key()
         if not event.isAutoRepeat():
             # сюда попадём только когда отпускается клавиша,
             # во вне условия будет срабатывать постоянно пока зажата клавиша
@@ -2164,7 +2165,7 @@ class CanvasEditor(QWidget, ElementsMixin, EditorAutotestMixin):
                 # по идее тут ещё надо проверять на клавиши вверх, вниз, влево и вправо,
                 # чтобы точно быть уверенным в правильности вызова
                 arrow_keys = [Qt.Key_Up, Qt.Key_Down, Qt.Key_Right, Qt.Key_Left]
-                if event.key() in arrow_keys:
+                if key in arrow_keys:
                     self.elementsStopModificationProcess()
 
         if not event.isAutoRepeat():
@@ -2173,6 +2174,12 @@ class CanvasEditor(QWidget, ElementsMixin, EditorAutotestMixin):
                     self.open_project()
                 elif check_scancode_for(event, Qt.Key_S):
                     self.save_project()
+
+            elif key in [Qt.Key_Asterisk, Qt.Key_Slash, Qt.Key_Minus]:
+                self.canvas_SCALE_selected_items(
+                    up=key==Qt.Key_Asterisk,
+                    down=key==Qt.Key_Slash,
+                    toggle_monitor=key==Qt.Key_Minus)
 
     def keyPressEvent(self, event):
         key = event.key()

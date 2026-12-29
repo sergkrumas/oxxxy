@@ -40,6 +40,7 @@ from _utils import (convex_hull, calculate_tangent_points, build_valid_rect, bui
 from elements_transform import ElementsTransformMixin
 from elements_textedit import ElementsTextEditElementMixin
 from elements_tools2024 import Elements2024ToolsMixin, Element2024Mixin
+from elements_snapping import CanvasSnappingMixin
 
 ZOOM_IN_REGION_DAFAULT_SCALE = 1.5
 
@@ -441,7 +442,7 @@ class ElementsModificationSlot():
         self.elements = list()
         self.content_type = content_type
 
-class ElementsMixin(ElementsTransformMixin, ElementsTextEditElementMixin, Elements2024ToolsMixin):
+class ElementsMixin(ElementsTransformMixin, ElementsTextEditElementMixin, Elements2024ToolsMixin, CanvasSnappingMixin):
 
     ToolID = ToolID #для поддержки миксина
 
@@ -493,6 +494,10 @@ class ElementsMixin(ElementsTransformMixin, ElementsTextEditElementMixin, Elemen
         self.use_vertial_layout_for_multiframing = False
 
         self.init2024Tools()
+
+        self.board_snapping_init()
+
+        self.board_PTWS_init()
 
     def elementsInvertBoolAttribute(self, attr_name):
         setattr(self, attr_name, not getattr(self, attr_name))

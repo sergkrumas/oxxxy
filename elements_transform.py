@@ -532,64 +532,73 @@ class ElementsTransformMixin():
 
 
 
+    def canvas_SCALING_pivot_data(self, index, map_to_canvas=False):
+        points_count = self.selection_box.size()
+
+        pivot_point_index = (index+2) % points_count
+        prev_point_index = (pivot_point_index-1) % points_count
+        next_point_index = (pivot_point_index+1) % points_count
+        prev_point = QPointF(self.selection_box[prev_point_index])
+        next_point = QPointF(self.selection_box[next_point_index])
+        pivot_point = QPointF(self.selection_box[pivot_point_index])
+
+        if map_to_canvas:
+            prev_point = self.elementsMapToCanvas(prev_point)
+            next_point = self.elementsMapToCanvas(next_point)
+            pivot_point = self.elementsMapToCanvas(pivot_point)
+
+        x_axis = next_point - pivot_point
+        y_axis = prev_point - pivot_point
+
+        return x_axis, y_axis, pivot_point
 
     def canvas_START_selected_elements_SCALING(self, event):
         self.scaling_ongoing = True
 
-        self.__selection_box = QPolygonF(self.selection_box)
-
         bbw = self.selection_box.boundingRect().width()
         bbh = self.selection_box.boundingRect().height()
         self.selection_box_aspect_ratio = bbw/bbh
-        self.selection_box_center = self.selection_box.boundingRect().center()
 
         points_count = self.selection_box.size()
 
-        # заранее высчитываем пивот и оси для модификатора Alt;
-        # для удобства вычислений оси заимствуем у нулевой точки и укорачиваем их в два раза
-        index = 0
-        pivot_point_index = (index+2) % points_count
-        prev_point_index = (pivot_point_index-1) % points_count
-        next_point_index = (pivot_point_index+1) % points_count
-        prev_point = self.selection_box[prev_point_index]
-        next_point = self.selection_box[next_point_index]
-        spp = QPointF(self.selection_box[pivot_point_index])
+        if True:
+            # заранее высчитываем пивот и оси для скейла относительно центра выделения (включается модификатором Alt);
+            # для удобства вычислений заимствуем оси у нулевой точки и укорачиваем их в два раза
+            index = 0
+            __x_axis, __y_axis, pivot_point = self.canvas_SCALING_pivot_data(index, map_to_canvas=True)
+            self.scaling_pivot_CENTER_point = self.elementsMapToCanvas(self.selection_box.boundingRect().center())
 
-        self.scaling_pivot_center_point = self.selection_box_center
+            self.scaling_from_center_x_axis = __x_axis/2.0
+            self.scaling_from_center_y_axis = __y_axis/2.0
 
-        __x_axis = QVector2D(next_point - spp).toPointF()
-        __y_axis = QVector2D(prev_point - spp).toPointF()
+        if True:
+            # высчитываем пивот и оси для обычного скейла относительно угла
+            x_axis, y_axis, self.scaling_pivot_CORNER_point = self.canvas_SCALING_pivot_data(self.scaling_active_point_index, map_to_canvas=True)
 
-        self.scaling_from_center_x_axis = __x_axis/2.0
-        self.scaling_from_center_y_axis = __y_axis/2.0
+            if self.scaling_active_point_index % 2 == 1:
+                x_axis, y_axis = y_axis, x_axis
 
-        # высчитываем пивот и оси для обычного скейла относительно угла
-        index = self.scaling_active_point_index
-        pivot_point_index = (index+2) % points_count
-        prev_point_index = (pivot_point_index-1) % points_count
-        next_point_index = (pivot_point_index+1) % points_count
-        prev_point = self.selection_box[prev_point_index]
-        next_point = self.selection_box[next_point_index]
-        self.scaling_pivot_corner_point = QPointF(self.selection_box[pivot_point_index])
+            self.scaling_x_axis = x_axis
+            self.scaling_y_axis = y_axis
 
-        x_axis = QVector2D(next_point - self.scaling_pivot_corner_point).toPointF()
-        y_axis = QVector2D(prev_point - self.scaling_pivot_corner_point).toPointF()
+        for el in self.selected_items:
+            el._scale_x = el.scale_x
+            el._scale_y = el.scale_y
+            el._position = QPointF(el.position)
 
-        if self.scaling_active_point_index % 2 == 1:
-            x_axis, y_axis = y_axis, x_axis
+            el._scale_x_init = el.scale_x
+            el._scale_y_init = el.scale_y
+            el._position_init = QPointF(el.position)
+            # corner
+            position_vec = el.position - self.scaling_pivot_CORNER_point
+            el.factor_item_pos_x_corner, el.factor_item_pos_y_corner = self.canvas_element_scaling_calculate_vector_projection_factors(x_axis, y_axis, position_vec)
+            # center
+            position_vec_center = el.position - self.scaling_pivot_CENTER_point
+            # умножение на 2 позволит коду board_DO_selected_items_SCALING отработать как нужно в случае масштабирования нескольких выделенных айтемов
+            position_vec_center *= 2
+            el.factor_item_pos_x_center, el.factor_item_pos_y_center = self.canvas_element_scaling_calculate_vector_projection_factors(x_axis, y_axis, position_vec_center)
 
-        self.scaling_x_axis = x_axis
-        self.scaling_y_axis = y_axis
-
-        for element in self.selected_items:
-            element._scale_x = element.scale_x
-            element._scale_y = element.scale_y
-            element._position = QPointF(element.position)
-
-            position_vec = element.calculate_absolute_position(canvas=self) - self.scaling_pivot_corner_point
-            element.normalized_pos_x, element.normalized_pos_y = self.calculate_vector_projection_factors(x_axis, y_axis, position_vec)
-
-    def calculate_vector_projection_factors(self, x_axis, y_axis, vector):
+    def canvas_element_scaling_calculate_vector_projection_factors(self, x_axis, y_axis, vector):
         x_axis = QVector2D(x_axis)
         y_axis = QVector2D(y_axis)
         x_axis_normalized = x_axis.normalized().toPointF()
@@ -617,15 +626,20 @@ class ElementsTransformMixin():
         center_is_pivot = alt_mod
         proportional_scaling = multi_element_mode or shift_mod or self.canvas_CHECK_selected_item_for_proportional_editing()
 
+        if self.PTWS:
+            proportional_scaling = True
+            if self.PTWS_scaling_active_point_index == 4:
+                center_is_pivot = True
+
         # отключаем модификатор alt для группы выделенных айтемов
-        center_is_pivot = center_is_pivot and not multi_element_mode
+        # center_is_pivot = center_is_pivot and not multi_element_mode
 
         if center_is_pivot:
-            pivot = self.scaling_pivot_center_point
+            pivot = self.scaling_pivot_CENTER_point
             scaling_x_axis = self.scaling_from_center_x_axis
             scaling_y_axis = self.scaling_from_center_y_axis
         else:
-            pivot = self.scaling_pivot_corner_point
+            pivot = self.scaling_pivot_CORNER_point
             scaling_x_axis = self.scaling_x_axis
             scaling_y_axis = self.scaling_y_axis
 
@@ -634,13 +648,19 @@ class ElementsTransformMixin():
         self.scaling_pivot_point_x_axis = scaling_x_axis
         self.scaling_pivot_point_y_axis = scaling_y_axis
 
-        for element in self.selected_items:
-            __scaling_vector =  QVector2D(QPointF(event_pos) - pivot) # не вытаскивать вычисления вектора из цикла!
+        for el in self.selected_items:
+            ep = self.elementsMapToCanvas(QPointF(event_pos))
+            cursor_scaling_vector =  self.board_items_scaling_snapping(True, ep, None, proportional_scaling) - pivot # не вытаскивать вычисления вектора из цикла!
+
             # принудительно задаётся минимальный скейл, значение в экранных координатах
             # MIN_LENGTH = 100.0
-            # if __scaling_vector.length() < MIN_LENGTH:
-            #     __scaling_vector = __scaling_vector.normalized()*MIN_LENGTH
-            self.scaling_vector = scaling_vector = __scaling_vector.toPointF()
+            # cursor_scaling_vector = QVector2D(cursor_scaling_vector)
+            # if cursor_scaling_vector.length() < MIN_LENGTH:
+            #     cursor_scaling_vector = cursor_scaling_vector.normalized().toPointF()*MIN_LENGTH
+            # else:
+            #     cursor_scaling_vector = cursor_scaling_vector.toPointF()
+
+            self.scaling_vector = scaling_vector = cursor_scaling_vector
 
             if proportional_scaling:
                 x_axis = QVector2D(scaling_x_axis).normalized()
@@ -650,39 +670,53 @@ class ElementsTransformMixin():
                 if multi_element_mode:
                     aspect_ratio = self.selection_box_aspect_ratio
                 else:
-                    aspect_ratio = element.aspect_ratio()
+                    aspect_ratio = bi.aspect_ratio()
                 psv = x_sign*aspect_ratio*x_axis.toPointF() + y_sign*y_axis.toPointF()
                 self.proportional_scaling_vector = QVector2D(psv).normalized().toPointF()
                 factor = QPointF.dotProduct(self.proportional_scaling_vector, self.scaling_vector)
                 self.proportional_scaling_vector *= factor
 
-                self.scaling_vector = scaling_vector = self.proportional_scaling_vector
+                self.scaling_vector = scaling_vector = self.proportional_scaling_vector = \
+                            self.board_items_scaling_snapping(False, self.proportional_scaling_vector, ep, proportional_scaling)
 
             if center_is_pivot:
                 scaling_x_axis = - scaling_x_axis
                 scaling_y_axis = - scaling_y_axis
 
             # scaling component
-            x_factor, y_factor = self.calculate_vector_projection_factors(scaling_x_axis, scaling_y_axis, scaling_vector)
+            x_factor, y_factor = self.canvas_element_scaling_calculate_vector_projection_factors(scaling_x_axis, scaling_y_axis, scaling_vector)
 
-            element.scale_x = element._scale_x * x_factor
-            element.scale_y = element._scale_y * y_factor
+            if False:
+                # TODO: скопировано из boards, надо будет проверить на адекватность
+                if center_is_pivot and multi_item_mode:
+                    # это решение убирает флип скейла по обеим осям
+                    # но также лишает возможности отзеркаливать,
+                    # если курсор мыши завести с противоположной стороны относительно пивота
+                    x_factor = abs(x_factor)
+                    y_factor = abs(y_factor)
+
+            el.scale_x = el._scale_x * x_factor
+            el.scale_y = el._scale_y * y_factor
             if proportional_scaling and not multi_element_mode and not center_is_pivot:
-                element.scale_x = math.copysign(1.0, element.scale_x)*abs(element.scale_y)
+                el.scale_x = math.copysign(1.0, el.scale_x)*abs(el.scale_y)
 
             # position component
             if center_is_pivot:
-                element.position = element._position
-            else:
-                pos = element.calculate_absolute_position(canvas=self, rel_pos=element._position)
+                el.position = el._position
+
+            elif center_is_pivot and multi_item_mode:
                 scaling = QTransform()
-                # эти нормализованные координаты актуальны для пропорционального и не для пропорционального редактирования
-                scaling.scale(element.normalized_pos_x, element.normalized_pos_y)
+                scaling.scale(el.factor_item_pos_x_center, el.factor_item_pos_y_center)
                 mapped_scaling_vector = scaling.map(scaling_vector)
-                new_absolute_position = pivot + mapped_scaling_vector
-                rel_pos_global_scaled = new_absolute_position - self.canvas_origin
-                new_position = QPointF(rel_pos_global_scaled.x()/self.canvas_scale_x, rel_pos_global_scaled.y()/self.canvas_scale_y)
-                element.position = new_position
+                el.position = pivot + mapped_scaling_vector
+                self.mapped_scaling_vector = mapped_scaling_vector
+
+            else:
+                scaling = QTransform()
+                scaling.scale(el.factor_item_pos_x_corner, el.factor_item_pos_y_corner)
+                mapped_scaling_vector = scaling.map(scaling_vector)
+                el.position = pivot + mapped_scaling_vector
+                self.mapped_scaling_vector = mapped_scaling_vector
 
         # bounding box update
         self.canvas_update_selection_box_widget()
@@ -693,12 +727,13 @@ class ElementsTransformMixin():
         self.proportional_scaling_vector = None
         self.scaling_pivot_point = None
         if cancel:
-            for elements in self.selected_items:
-                elements.scale_x = elements._scale_x_init
-                elements.scale_y = elements._scale_y_init
-                elements.position = QPointF(elements._position_init)
+            for el in self.selected_items:
+                el.scale_x = el._scale_x_init
+                el.scale_y = el._scale_y_init
+                el.position = QPointF(el._position_init)
         else:
             self.prepare_selection_box_widget()
+        self.board_items_snapping_finish()
 
     def canvas_CANCEL_selected_elements_SCALING(self):
         if self.scaling_ongoing:

@@ -93,7 +93,7 @@ class ElementsTransformMixin():
 
         self.elementsTextElementLoadCursors(cursors_folder_path)
 
-    def widget_get_cursor_angle(self):
+    def canvas_get_cursor_angle(self):
         if self.widget_active_point_index is None or self.selection_bounding_box is None:
             # TODO: эти атрибуты бывают None, и когда они None, то код ниже вызывает краш.
             # Наверняка причину надо фиксить где-то в другом месте, но пока мне надо быстро расправится с крашами
@@ -142,23 +142,23 @@ class ElementsTransformMixin():
     def define_transform_tool_cursor(self):
         if self.scaling_ongoing:
             if self.scale_rastr_source is not None:
-                cursor = self.get_widget_cursor(self.scale_rastr_source, self.widget_get_cursor_angle())
+                cursor = self.get_widget_cursor(self.scale_rastr_source, self.canvas_get_cursor_angle())
                 return cursor
             else:
                 return Qt.PointingHandCursor
         elif self.rotation_ongoing:
             if self.rotate_rastr_source is not None:
-                cursor = self.get_widget_cursor(self.rotate_rastr_source, self.widget_get_cursor_angle())
+                cursor = self.get_widget_cursor(self.rotate_rastr_source, self.canvas_get_cursor_angle())
                 return cursor
             else:
                 return Qt.OpenHandCursor
         elif self.selection_bounding_box is not None:
             if self.is_over_scaling_activation_area(self.mapped_cursor_pos()):
-                cursor = self.get_widget_cursor(self.scale_rastr_source, self.widget_get_cursor_angle())
+                cursor = self.get_widget_cursor(self.scale_rastr_source, self.canvas_get_cursor_angle())
                 return cursor
 
             elif self.is_over_rotation_activation_area(self.mapped_cursor_pos()):
-                cursor = self.get_widget_cursor(self.rotate_rastr_source, self.widget_get_cursor_angle())
+                cursor = self.get_widget_cursor(self.rotate_rastr_source, self.canvas_get_cursor_angle())
                 return cursor
             elif self.is_over_translation_activation_area(self.mapped_cursor_pos()):
                 cursor = self.get_widget_translation_cursor()

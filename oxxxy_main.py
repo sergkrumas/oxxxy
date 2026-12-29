@@ -1874,16 +1874,71 @@ class CanvasEditor(QWidget, ElementsMixin, EditorAutotestMixin):
             addItem(f"Разложить на холсте все изображения из лукошка ({count})", self.elementsFinishSaveToMemoryMode)
 
         checkboxes = (
-            ("Сохранить результат в лукошко", Globals.save_to_memory_mode, self.elementsStartSaveToMemoryMode),
-            ("Снаппинг у границ экранов", self.monitors_rects_snapping, partial(toggle_boolean_var_generic, self, 'monitors_rects_snapping')),
-            ("Виджет области захвата", self.capture_region_widget_enabled, partial(toggle_boolean_var_generic, self, 'capture_region_widget_enabled')),
-            ("Фон", self.show_background, partial(toggle_boolean_var_generic, self, 'show_background')),
-            ("Затемнять после отрисовки пометок", self.dark_pictures, partial(toggle_boolean_var_generic, self, 'dark_pictures')),
-            ("Закрывать редактор после нажатия кнопки «Готово»", Globals.close_editor_on_done, partial(toggle_boolean_var_generic, Globals, 'close_editor_on_done')),
-            ("Показывать дебаг-отрисовку для виджета трансформации", self.canvas_debug_transform_widget, partial(toggle_boolean_var_generic, self, 'canvas_debug_transform_widget')),
-            ("Антиальясинг и сглаживание пиксмапов", Globals.ANTIALIASING_AND_SMOOTH_PIXMAP_TRANSFORM, partial(toggle_boolean_var_generic, Globals, 'ANTIALIASING_AND_SMOOTH_PIXMAP_TRANSFORM')),
-            ("Pixmap-прокси для пометок типа «Текст»", Globals.USE_PIXMAP_PROXY_FOR_TEXT_ELEMENTS, partial(toggle_boolean_var_generic, Globals, 'USE_PIXMAP_PROXY_FOR_TEXT_ELEMENTS')),
-            ("DEBUG", Globals.DEBUG, partial(toggle_boolean_var_generic, Globals, 'DEBUG')),
+            (
+                "Снаппинг",
+                self.SNAPPING.elements_snapping,
+                partial(toggle_boolean_var_generic, self.SNAPPING, 'elements_snapping')
+            ),
+            (
+                "Снаппинг при переносе",
+                self.SNAPPING.elements_snapping_while_translating,
+                partial(toggle_boolean_var_generic, self.SNAPPING, 'elements_snapping_while_translating')
+            ),
+            (
+                "Показывать снаппинг-цели",
+                self.SNAPPING.show_point_targets,
+                partial(toggle_boolean_var_generic, self.SNAPPING, 'show_point_targets')
+            ),
+            (   
+                "Сохранить результат в лукошко",
+                Globals.save_to_memory_mode,
+                self.elementsStartSaveToMemoryMode
+            ),
+            (
+                "Снаппинг у границ экранов",
+                self.monitors_rects_snapping,
+                partial(toggle_boolean_var_generic, self, 'monitors_rects_snapping')
+            ),
+            (
+                "Виджет области захвата",
+                self.capture_region_widget_enabled,
+                partial(toggle_boolean_var_generic, self, 'capture_region_widget_enabled')
+            ),
+            (   
+                "Фон",
+                self.show_background,
+                partial(toggle_boolean_var_generic, self, 'show_background')
+            ),
+            (
+                "Затемнять после отрисовки пометок",
+                self.dark_pictures,
+                partial(toggle_boolean_var_generic, self, 'dark_pictures')
+            ),
+            (
+                "Закрывать редактор после нажатия кнопки «Готово»",
+                Globals.close_editor_on_done,
+                partial(toggle_boolean_var_generic, Globals, 'close_editor_on_done')
+            ),
+            (
+                "Показывать дебаг-отрисовку для виджета трансформации",
+                self.canvas_debug_transform_widget,
+                partial(toggle_boolean_var_generic, self, 'canvas_debug_transform_widget')
+            ),
+            (
+                "Антиальясинг и сглаживание пиксмапов",
+                Globals.ANTIALIASING_AND_SMOOTH_PIXMAP_TRANSFORM,
+                partial(toggle_boolean_var_generic, Globals, 'ANTIALIASING_AND_SMOOTH_PIXMAP_TRANSFORM')
+            ),
+            (
+                "Pixmap-прокси для пометок типа «Текст»",
+                Globals.USE_PIXMAP_PROXY_FOR_TEXT_ELEMENTS,
+                partial(toggle_boolean_var_generic, Globals, 'USE_PIXMAP_PROXY_FOR_TEXT_ELEMENTS')
+            ),
+            (
+                "DEBUG",
+                Globals.DEBUG,
+                partial(toggle_boolean_var_generic, Globals, 'DEBUG')
+            ),
         )
 
         max_title_chars = max(len(title) for title, _, _ in checkboxes)

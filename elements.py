@@ -818,16 +818,13 @@ class ElementsMixin(ElementsTransformMixin, ElementsTextEditElementMixin, Elemen
 
         if self.selection_rect:
             self.canvas_selection_callback(QApplication.queryKeyboardModifiers() == Qt.ShiftModifier)
-        self.canvas_update_selection_box_widget()
-
-        event_pos = self.mapped_cursor_pos()
-        if self.scaling_ongoing:
-            self.canvas_START_selected_elements_SCALING(None, viewport_zoom_changed=True)
-            self.canvas_DO_selected_elements_SCALING(event_pos)
 
         if self.rotation_ongoing:
-            self.canvas_START_selected_elements_ROTATION(event_pos, viewport_zoom_changed=True)
-            self.canvas_DO_selected_elements_ROTATION(event_pos)
+            self.canvas_DO_selection_box_ROTATION()
+        elif self.scaling_ongoing:
+            self.canvas_update_selection_box_widget()
+        else:
+            self.canvas_update_selection_box_widget()
 
         self.update()
 

@@ -301,9 +301,9 @@ class ElementsTransformMixin():
 
     def prepare_selection_box_widget(self, update_widget=True):
         self.selected_items = []
-        for element in self.elementsFilter():
-            if element._selected and element.oxxxy_type not in [self.ToolID.removing]:
-                self.selected_items.append(element)
+        for el in self.elementsFilter():
+            if el._selected and el.oxxxy_type not in [self.ToolID.removing]:
+                self.selected_items.append(el)
         if update_widget:
             self.canvas_update_selection_box_widget()
 
@@ -313,8 +313,8 @@ class ElementsTransformMixin():
             self.selection_bounding_box = self.selected_items[0].get_selection_area(canvas=self)
         elif len(self.selected_items) > 1:
             bounding_box = QRectF()
-            for element in self.selected_items:
-                bounding_box = bounding_box.united(element.get_selection_area(canvas=self).boundingRect())
+            for el in self.selected_items:
+                bounding_box = bounding_box.united(el.get_selection_area(canvas=self).boundingRect())
             self.selection_bounding_box = QPolygonF([
                 bounding_box.topLeft(),
                 bounding_box.topRight(),
@@ -348,8 +348,8 @@ class ElementsTransformMixin():
         return False
 
     def is_over_translation_activation_area(self, position):
-        for element in self.selected_items:
-            if element.is_selection_contains_pos(position, canvas=self):
+        for el in self.selected_items:
+            if el.is_selection_contains_pos(position, canvas=self):
                 return True
         return False
 
@@ -361,9 +361,9 @@ class ElementsTransformMixin():
     def canvas_START_selected_elements_TRANSLATION(self, event_pos):
         self.start_translation_pos = self.elementsMapToCanvas(event_pos)
 
-        for element in self.elementsFilter():
-            element._position = QPointF(element.position)
-            element._position_init = QPointF(element.position)
+        for el in self.elementsFilter():
+            el._position = QPointF(el.position)
+            el._position_init = QPointF(el.position)
 
     def canvas_ALLOW_selected_elements_TRANSLATION(self, event_pos):
         if self.start_translation_pos:
@@ -383,21 +383,21 @@ class ElementsTransformMixin():
             cursor_pos = QPointF(self.elementsMapToCanvas(event_pos))
             delta = cursor_pos - self.start_translation_pos
             if self.translation_ongoing:
-                for element in self.elementsFilter():
-                    if element._selected:
-                        element.position = element._position + delta
+                for el in self.elementsFilter():
+                    if el._selected:
+                        el.position = el._position + delta
                 self.prepare_selection_box_widget()
         else:
             self.translation_ongoing = False
 
     def canvas_FINISH_selected_elements_TRANSLATION(self, event, cancel=False):
         self.start_translation_pos = None
-        for element in self.elementsFilter():
+        for el in self.elementsFilter():
             if cancel:
-                element.position = QPointF(element._position_init)
+                el.position = QPointF(el._position_init)
             else:
-                element._position = None
-            element._children_items = []
+                el._position = None
+            el._children_items = []
         self.translation_ongoing = False
 
     def canvas_CANCEL_selected_elements_TRANSLATION(self):
@@ -414,38 +414,29 @@ class ElementsTransformMixin():
 
 
 
-    def canvas_START_selected_elements_ROTATION(self, event_pos, viewport_zoom_changed=False):
+    def canvas_START_selected_elements_ROTATION(self, event_pos):
         self.rotation_ongoing = True
-        if viewport_zoom_changed:
-            for element in self.selected_items:
-                pass
-                # лучше закоментить этот код, так адекватнее и правильнее, как мне кажется
-                # if element.__rotation is not None:
-                #     element.rotation = element.__rotation
-                # if bi.type != BoardItem.types.ITEM_FRAME:
-                    # if bi._position is not None:
-                    #     bi.position = bi._position
-            self.canvas_update_selection_box_widget()
+        mtc = self.elementsMapToCanvas
 
-        self.__selection_bounding_box = QPolygonF(self.selection_bounding_box)
-        pivot = self.selection_bounding_box.boundingRect().center()
+        self.__selection_box = QPolygonF(self.selection_box)
+        pivot = self.selection_box.boundingRect().center()
         radius_vector = QPointF(event_pos) - pivot
         self.rotation_start_angle_rad = math.atan2(radius_vector.y(), radius_vector.x())
 
-        points_count = self.selection_bounding_box.size()
+        points_count = self.selection_box.size()
         index = self.widget_active_point_index
         pivot_point_index = (index+2) % points_count
-        self.rotation_pivot_corner_point = QPointF(self.selection_bounding_box[pivot_point_index])
+        self.rotation_pivot_index = pivot_point_index
 
-        self.rotation_pivot_center_point = self.__selection_bounding_box.boundingRect().center()
+        self.rotation_pivot_corner_pos = mtb(QPointF(self.__selection_box[self.rotation_pivot_index]))
+        self.rotation_pivot_center_pos = mtb(self.__selection_box.boundingRect().center())
 
-        for element in self.selected_items:
-            element.__rotation = element.rotation
-            element._position = QPointF(element.position)
+        for el in self.selected_items:
+            el._rotation = el.rotation
+            el._position = QPointF(el.position)
 
-            if not viewport_zoom_changed:
-                element.__rotation_init = element.rotation
-                element._position_init = QPointF(element.position)
+            el._rotation_init = el.rotation
+            el._position_init = QPointF(el.position)
 
     def step_rotation(self, rotation_value, prerotation=None):
         interval = 45.0
@@ -459,60 +450,67 @@ class ElementsTransformMixin():
 
     def canvas_DO_selected_elements_ROTATION(self, event_pos):
         self.start_translation_pos = None
+        mtc = self.elementsMapToCanvas
 
         multi_element_mode = len(self.selected_items) > 1
         ctrl_mod = QApplication.queryKeyboardModifiers() & Qt.ControlModifier
         alt_mod = QApplication.queryKeyboardModifiers() & Qt.AltModifier
         use_corner_pivot = alt_mod
         if use_corner_pivot:
-            pivot = self.rotation_pivot_corner_point
+            pivot = self.rotation_pivot_corner_pos
         else:
-            pivot = self.rotation_pivot_center_point
+            pivot = self.rotation_pivot_center_pos
         radius_vector = QPointF(event_pos) - pivot
+
         self.rotation_end_angle_rad = math.atan2(radius_vector.y(), radius_vector.x())
         self.rotation_delta = self.rotation_end_angle_rad - self.rotation_start_angle_rad
         rotation_delta_degrees = math.degrees(self.rotation_delta)
         if multi_element_mode and ctrl_mod:
             rotation_delta_degrees = self.step_rotation(rotation_delta_degrees)
         rotation = QTransform()
+
         if ctrl_mod:
             rotation.rotate(self.step_rotation(rotation_delta_degrees))
         else:
             rotation.rotate(rotation_delta_degrees)
-        for element in self.selected_items:
+
+        for el in self.selected_items:
             # rotation component
-            # if element.type == BoardItem.types.ITEM_FRAME:
-            #     continue
-            element.rotation = element.__rotation + rotation_delta_degrees
-            if not multi_element_mode and ctrl_mod:
-                element.rotation = self.step_rotation(element.rotation, prerotation=element.prerotation)
+            el.rotation = el._rotation + rotation_delta_degrees
+            if not multi_el_mode and ctrl_mod:
+                el.rotation = self.step_rotation(el.rotation, prerotation=el.prerotation)
             # position component
-            pos = element.calculate_absolute_position(canvas=self, rel_pos=element._position)
-            pos_radius_vector = pos - pivot
+            pos_radius_vector = el._position - pivot
             pos_radius_vector = rotation.map(pos_radius_vector)
-            new_absolute_position = pivot + pos_radius_vector
-            rel_pos_global_scaled = new_absolute_position - self.canvas_origin
-            new_position = QPointF(rel_pos_global_scaled.x()/self.canvas_scale_x, rel_pos_global_scaled.y()/self.canvas_scale_y)
-            element.position = new_position
+            el.position = pivot + pos_radius_vector
+
         # bounding box transformation
+        self.mtc_rotation_pivot = pivot
+        self.rotation_transform = rotation
+        self.canvas_DO_selection_box_ROTATION()
+
+    def canvas_DO_selection_box_ROTATION(self):
+        debug_mw = self
+        debug_mw = None
+        if len(self.selected_items) == 1:
+            self.canvas_update_selection_box_widget(transformation_ongoing=True, debug_mw=debug_mw)
+        else:
+            self.canvas_update_selection_box_widget(transformation_ongoing=True, debug_mw=debug_mw)
         translate_to_coord_origin = QTransform()
         translate_back_to_place = QTransform()
-        if use_corner_pivot:
-            offset = - self.rotation_pivot_corner_point
-        else:
-            offset = - self.__selection_bounding_box.boundingRect().center()
-        translate_to_coord_origin.translate(offset.x(), offset.y())
-        offset = - offset
+
+        offset = self.canvasMapToViewport(self.mtc_rotation_pivot)
+        translate_to_coord_origin.translate(-offset.x(), -offset.y())
         translate_back_to_place.translate(offset.x(), offset.y())
-        transform = translate_to_coord_origin * rotation * translate_back_to_place
-        self.selection_bounding_box = transform.map(self.__selection_bounding_box)
+        transform = translate_to_coord_origin * self.rotation_transform * translate_back_to_place
+        self.selection_box = transform.map(self.selection_box)
 
     def canvas_FINISH_selected_elements_ROTATION(self, event, cancel=False):
         self.rotation_ongoing = False
         if cancel:
-            for element in self.selected_items:
-                element.rotation = element.__rotation_init
-                element.element = QPointF(element._position_init)
+            for el in self.selected_items:
+                el.rotation = el._rotation_init
+                el.position = QPointF(el._position_init)
         else:
             self.prepare_selection_box_widget()
 

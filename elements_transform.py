@@ -386,7 +386,7 @@ class ElementsTransformMixin():
 
     def canvas_DO_selected_elements_TRANSLATION(self, event_pos):
         if self.start_translation_pos:
-            cursor_pos = QPointF(self.elementsMapToCanvas(event_pos))
+            cursor_pos = self.board_items_translation_snapping(QPointF(self.elementsMapToCanvas(event_pos)))
             delta = cursor_pos - self.start_translation_pos
             if self.translation_ongoing:
                 for el in self.elementsFilter():
@@ -405,6 +405,7 @@ class ElementsTransformMixin():
                 el._position = None
             el._children_items = []
         self.translation_ongoing = False
+        self.board_items_snapping_finish()
 
     def canvas_CANCEL_selected_elements_TRANSLATION(self):
         if self.translation_ongoing:

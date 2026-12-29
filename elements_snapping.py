@@ -390,9 +390,6 @@ class CanvasSnappingMixin():
         if not self.SNAPPING.elements_snapping_while_translating:
             return cursor_pos
 
-        if self.CROSSBOARD.activated:
-            return cursor_pos
-
         if not self.selected_items:
             self.show_center_label('skipping', error=True)
             # ситуация возникает, если начинаешь тащить айтем, который не был выделен перед этим

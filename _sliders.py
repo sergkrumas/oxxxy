@@ -97,7 +97,7 @@ class CustomSlider(QWidget):
 
     @value.setter
     def value(self, _value):
-        print('investigation setter')
+        # print('investigation setter')
         self._value = _value
 
     def resizeEvent(self, event):

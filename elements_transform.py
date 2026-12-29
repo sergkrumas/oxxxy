@@ -362,12 +362,12 @@ class ElementsTransformMixin():
         self.start_translation_pos = self.elementsMapToCanvas(event_pos)
         if viewport_zoom_changed:
             for element in self.elementsFilter():
-                element.position = element.__position
+                element.position = element._position
 
         for element in self.elementsFilter():
-            element.__position = QPointF(element.position)
+            element._position = QPointF(element.position)
             if not viewport_zoom_changed:
-                element.__position_init = QPointF(element.position)
+                element._position_init = QPointF(element.position)
             element._children_items = []
             # if element.type == BoardItem.types.ITEM_FRAME:
             #     this_frame_area = element.calc_area
@@ -398,10 +398,10 @@ class ElementsTransformMixin():
             if self.translation_ongoing:
                 for element in self.elementsFilter():
                     if element._selected:
-                        element.position = element.__position + delta
+                        element.position = element._position + delta
                         # if element.type == BoardItem.types.ITEM_FRAME:
                         #     for ch_bi in element._children_items:
-                        #         ch_bi.position = ch_bi.__position + delta
+                        #         ch_bi.position = ch_bi._position + delta
                 self.prepare_selection_box_widget()
         else:
             self.translation_ongoing = False
@@ -410,9 +410,9 @@ class ElementsTransformMixin():
         self.start_translation_pos = None
         for element in self.elementsFilter():
             if cancel:
-                element.position = QPointF(element.__position_init)
+                element.position = QPointF(element._position_init)
             else:
-                element.__position = None
+                element._position = None
             element._children_items = []
         self.translation_ongoing = False
 
@@ -439,8 +439,8 @@ class ElementsTransformMixin():
                 # if element.__rotation is not None:
                 #     element.rotation = element.__rotation
                 # if bi.type != BoardItem.types.ITEM_FRAME:
-                    # if bi.__position is not None:
-                    #     bi.position = bi.__position
+                    # if bi._position is not None:
+                    #     bi.position = bi._position
             self.update_selection_box_widget()
 
         self.__selection_bounding_box = QPolygonF(self.selection_bounding_box)
@@ -457,11 +457,11 @@ class ElementsTransformMixin():
 
         for element in self.selected_items:
             element.__rotation = element.rotation
-            element.__position = QPointF(element.position)
+            element._position = QPointF(element.position)
 
             if not viewport_zoom_changed:
                 element.__rotation_init = element.rotation
-                element.__position_init = QPointF(element.position)
+                element._position_init = QPointF(element.position)
 
     def step_rotation(self, rotation_value, prerotation=None):
         interval = 45.0
@@ -503,7 +503,7 @@ class ElementsTransformMixin():
             if not multi_element_mode and ctrl_mod:
                 element.rotation = self.step_rotation(element.rotation, prerotation=element.prerotation)
             # position component
-            pos = element.calculate_absolute_position(canvas=self, rel_pos=element.__position)
+            pos = element.calculate_absolute_position(canvas=self, rel_pos=element._position)
             pos_radius_vector = pos - pivot
             pos_radius_vector = rotation.map(pos_radius_vector)
             new_absolute_position = pivot + pos_radius_vector
@@ -528,7 +528,7 @@ class ElementsTransformMixin():
         if cancel:
             for element in self.selected_items:
                 element.rotation = element.__rotation_init
-                element.element = QPointF(element.__position_init)
+                element.element = QPointF(element._position_init)
         else:
             self.prepare_selection_box_widget()
 
@@ -550,12 +550,12 @@ class ElementsTransformMixin():
 
         if viewport_zoom_changed:
             for element in self.selected_items:
-                if element.__scale_x is not None:
-                    element.scale_x = element.__scale_x
-                if element.__scale_y is not None:
-                    element.scale_y = element.__scale_y
-                if element.__position is not None:
-                    element.position = element.__position
+                if element._scale_x is not None:
+                    element.scale_x = element._scale_x
+                if element._scale_y is not None:
+                    element.scale_y = element._scale_y
+                if element._position is not None:
+                    element.position = element._position
 
             self.update_selection_box_widget()
 
@@ -605,13 +605,13 @@ class ElementsTransformMixin():
         self.scaling_y_axis = y_axis
 
         for element in self.selected_items:
-            element.__scale_x = element.scale_x
-            element.__scale_y = element.scale_y
-            element.__position = QPointF(element.position)
+            element._scale_x = element.scale_x
+            element._scale_y = element.scale_y
+            element._position = QPointF(element.position)
             if not viewport_zoom_changed:
-                element.__scale_x_init = element.scale_x
-                element.__scale_y_init = element.scale_y
-                element.__position_init = QPointF(element.position)
+                element._scale_x_init = element.scale_x
+                element._scale_y_init = element.scale_y
+                element._position_init = QPointF(element.position)
             position_vec = element.calculate_absolute_position(canvas=self) - self.scaling_pivot_corner_point
             element.normalized_pos_x, element.normalized_pos_y = self.calculate_vector_projection_factors(x_axis, y_axis, position_vec)
 
@@ -691,16 +691,16 @@ class ElementsTransformMixin():
             # scaling component
             x_factor, y_factor = self.calculate_vector_projection_factors(scaling_x_axis, scaling_y_axis, scaling_vector)
 
-            element.scale_x = element.__scale_x * x_factor
-            element.scale_y = element.__scale_y * y_factor
+            element.scale_x = element._scale_x * x_factor
+            element.scale_y = element._scale_y * y_factor
             if proportional_scaling and not multi_element_mode and not center_is_pivot:
                 element.scale_x = math.copysign(1.0, element.scale_x)*abs(element.scale_y)
 
             # position component
             if center_is_pivot:
-                element.position = element.__position
+                element.position = element._position
             else:
-                pos = element.calculate_absolute_position(canvas=self, rel_pos=element.__position)
+                pos = element.calculate_absolute_position(canvas=self, rel_pos=element._position)
                 scaling = QTransform()
                 # эти нормализованные координаты актуальны для пропорционального и не для пропорционального редактирования
                 scaling.scale(element.normalized_pos_x, element.normalized_pos_y)
@@ -720,9 +720,9 @@ class ElementsTransformMixin():
         self.scaling_pivot_point = None
         if cancel:
             for elements in self.selected_items:
-                elements.scale_x = elements.__scale_x_init
-                elements.scale_y = elements.__scale_y_init
-                elements.position = QPointF(elements.__position_init)
+                elements.scale_x = elements._scale_x_init
+                elements.scale_y = elements._scale_y_init
+                elements.position = QPointF(elements._position_init)
         else:
             self.prepare_selection_box_widget()
 

@@ -141,8 +141,7 @@ class Element(Element2024Mixin):
         self.prerotation = 0
         self.width = None
         self.height = None
-        # эти атрибуты с двойным нижним подчёркиванием в начале
-        # на деле будут иметь префикс _Element__
+
         self._scale_x = None
         self._scale_y = None
         self._position = None

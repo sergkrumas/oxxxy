@@ -533,19 +533,8 @@ class ElementsTransformMixin():
 
 
 
-    def canvas_START_selected_elements_SCALING(self, event, viewport_zoom_changed=False):
+    def canvas_START_selected_elements_SCALING(self, event):
         self.scaling_ongoing = True
-
-        if viewport_zoom_changed:
-            for element in self.selected_items:
-                if element._scale_x is not None:
-                    element.scale_x = element._scale_x
-                if element._scale_y is not None:
-                    element.scale_y = element._scale_y
-                if element._position is not None:
-                    element.position = element._position
-
-            self.canvas_update_selection_box_widget()
 
         self.__selection_box = QPolygonF(self.selection_box)
 
@@ -596,10 +585,7 @@ class ElementsTransformMixin():
             element._scale_x = element.scale_x
             element._scale_y = element.scale_y
             element._position = QPointF(element.position)
-            if not viewport_zoom_changed:
-                element._scale_x_init = element.scale_x
-                element._scale_y_init = element.scale_y
-                element._position_init = QPointF(element.position)
+
             position_vec = element.calculate_absolute_position(canvas=self) - self.scaling_pivot_corner_point
             element.normalized_pos_x, element.normalized_pos_y = self.calculate_vector_projection_factors(x_axis, y_axis, position_vec)
 

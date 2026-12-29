@@ -143,14 +143,14 @@ class Element(Element2024Mixin):
         self.height = None
         # эти атрибуты с двойным нижним подчёркиванием в начале
         # на деле будут иметь префикс _Element__
-        self.__scale_x = None
-        self.__scale_y = None
-        self.__position = None
-        self.__rotation = None
+        self._scale_x = None
+        self._scale_y = None
+        self._position = None
+        self._rotation = None
 
-        self.__scale_x_init = None
-        self.__scale_y_init = None
-        self.__position_init = None
+        self._scale_x_init = None
+        self._scale_y_init = None
+        self._position_init = None
 
         self._selected = False
         self._touched = False

@@ -670,7 +670,7 @@ class ElementsTransformMixin():
                 if multi_element_mode:
                     aspect_ratio = self.selection_box_aspect_ratio
                 else:
-                    aspect_ratio = bi.aspect_ratio()
+                    aspect_ratio = el.aspect_ratio()
                 psv = x_sign*aspect_ratio*x_axis.toPointF() + y_sign*y_axis.toPointF()
                 self.proportional_scaling_vector = QVector2D(psv).normalized().toPointF()
                 factor = QPointF.dotProduct(self.proportional_scaling_vector, self.scaling_vector)

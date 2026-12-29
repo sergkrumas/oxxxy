@@ -1219,6 +1219,7 @@ class ElementsMixin(ElementsTransformMixin, ElementsTextEditElementMixin, Elemen
         msg = f'Файл загружен, формат {project_format}'
         self.show_notify_dialog(msg)
 
+
     def elementsMapToCanvas(self, viewport_pos):
         delta = QPointF(viewport_pos - self.canvas_origin)
         canvas_pos = QPointF(delta.x()/self.canvas_scale_x, delta.y()/self.canvas_scale_y)
@@ -1233,6 +1234,13 @@ class ElementsMixin(ElementsTransformMixin, ElementsTextEditElementMixin, Elemen
         rect = QRectF(
             self.elementsMapToViewport(rect.topLeft()),
             self.elementsMapToViewport(rect.bottomRight())
+        )
+        return rect
+
+    def elementsMapRectToCanvas(self, rect):
+        rect = QRectF(
+            self.elementsMapToCanvas(rect.topLeft()),
+            self.elementsMapToCanvas(rect.bottomRight())
         )
         return rect
 

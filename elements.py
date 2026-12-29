@@ -3513,7 +3513,7 @@ class ElementsMixin(ElementsTransformMixin, ElementsTextEditElementMixin, Elemen
         self.update()
 
     def elementsPasteSelectedItems(self):
-        canvas_selection_center = self.elementsMapToCanvas(self.selection_bounding_box.boundingRect().center())
+        canvas_selection_center = self.elementsMapToCanvas(self.selection_box.boundingRect().center())
         canvas_cursor_pos = self.elementsMapToCanvas(self.mapped_cursor_pos())
         if self.selected_items:
             copies = []
@@ -3644,7 +3644,7 @@ class ElementsMixin(ElementsTransformMixin, ElementsTextEditElementMixin, Elemen
         canvas_scale_y = self.canvas_scale_y
 
         if use_selection:
-            content_pos = self.selection_bounding_box.boundingRect().center() - self.canvas_origin
+            content_pos = self.selection_box.boundingRect().center() - self.canvas_origin
         elif use_capture_region:
             mapped_capture = self.elementsMapToViewportRectF(self.capture_region_rect)
             mapped_capture_center = mapped_capture.center()
@@ -3656,7 +3656,7 @@ class ElementsMixin(ElementsTransformMixin, ElementsTextEditElementMixin, Elemen
         self.canvas_origin = - content_pos + viewport_center_pos
 
         if use_selection:
-            content_rect = self.selection_bounding_box.boundingRect().toRect()
+            content_rect = self.selection_box.boundingRect().toRect()
         elif use_capture_region:
             content_rect = mapped_capture
         else:

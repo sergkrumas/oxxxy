@@ -52,7 +52,7 @@ class ElementsTransformMixin():
         self.selection_start_point = None
         self.selection_ongoing = False
         self.selected_items = []
-        self.selection_bounding_box = None
+        self.selection_box = None
 
         self.transform_cancelled = False
 
@@ -94,19 +94,19 @@ class ElementsTransformMixin():
         self.elementsTextElementLoadCursors(cursors_folder_path)
 
     def canvas_get_cursor_angle(self):
-        if self.widget_active_point_index is None or self.selection_bounding_box is None:
+        if self.widget_active_point_index is None or self.selection_box is None:
             # TODO: эти атрибуты бывают None, и когда они None, то код ниже вызывает краш.
             # Наверняка причину надо фиксить где-то в другом месте, но пока мне надо быстро расправится с крашами
             # Краш происходит рандоном, когда через контексное меню отключаешь виджет области захвата
             return 0.0
-        points_count = self.selection_bounding_box.size()
+        points_count = self.selection_box.size()
         index = self.widget_active_point_index
         pivot_point_index = (index+2) % points_count
         prev_point_index = (pivot_point_index-1) % points_count
         next_point_index = (pivot_point_index+1) % points_count
-        prev_point = self.selection_bounding_box[prev_point_index]
-        next_point = self.selection_bounding_box[next_point_index]
-        __scaling_pivot_corner_point = QPointF(self.selection_bounding_box[pivot_point_index])
+        prev_point = self.selection_box[prev_point_index]
+        next_point = self.selection_box[next_point_index]
+        __scaling_pivot_corner_point = QPointF(self.selection_box[pivot_point_index])
         x_axis = QVector2D(next_point - __scaling_pivot_corner_point).normalized().toPointF()
         y_axis = QVector2D(prev_point - __scaling_pivot_corner_point).normalized().toPointF()
 
@@ -152,7 +152,7 @@ class ElementsTransformMixin():
                 return cursor
             else:
                 return Qt.OpenHandCursor
-        elif self.selection_bounding_box is not None:
+        elif self.selection_box is not None:
             if self.is_over_scaling_activation_area(self.mapped_cursor_pos()):
                 cursor = self.get_widget_cursor(self.scale_rastr_source, self.canvas_get_cursor_angle())
                 return cursor
@@ -308,14 +308,14 @@ class ElementsTransformMixin():
             self.canvas_update_selection_box_widget()
 
     def canvas_update_selection_box_widget(self):
-        self.selection_bounding_box = None
+        self.selection_box = None
         if len(self.selected_items) == 1:
-            self.selection_bounding_box = self.selected_items[0].get_selection_area(canvas=self)
+            self.selection_box = self.selected_items[0].get_selection_area(canvas=self)
         elif len(self.selected_items) > 1:
             bounding_box = QRectF()
             for el in self.selected_items:
                 bounding_box = bounding_box.united(el.get_selection_area(canvas=self).boundingRect())
-            self.selection_bounding_box = QPolygonF([
+            self.selection_box = QPolygonF([
                 bounding_box.topLeft(),
                 bounding_box.topRight(),
                 bounding_box.bottomRight(),
@@ -334,8 +334,8 @@ class ElementsTransformMixin():
         return False
 
     def is_over_scaling_activation_area(self, position):
-        if self.selection_bounding_box is not None:
-            enumerated = list(enumerate(self.selection_bounding_box))
+        if self.selection_box is not None:
+            enumerated = list(enumerate(self.selection_box))
             enumerated.insert(0, enumerated.pop(2))
             for index, point in enumerated:
                 diff = point - QPointF(position)
@@ -541,14 +541,14 @@ class ElementsTransformMixin():
 
             self.canvas_update_selection_box_widget()
 
-        self.__selection_bounding_box = QPolygonF(self.selection_bounding_box)
+        self.__selection_box = QPolygonF(self.selection_box)
 
-        bbw = self.selection_bounding_box.boundingRect().width()
-        bbh = self.selection_bounding_box.boundingRect().height()
-        self.selection_bounding_box_aspect_ratio = bbw/bbh
-        self.selection_bounding_box_center = self.selection_bounding_box.boundingRect().center()
+        bbw = self.selection_box.boundingRect().width()
+        bbh = self.selection_box.boundingRect().height()
+        self.selection_box_aspect_ratio = bbw/bbh
+        self.selection_box_center = self.selection_box.boundingRect().center()
 
-        points_count = self.selection_bounding_box.size()
+        points_count = self.selection_box.size()
 
         # заранее высчитываем пивот и оси для модификатора Alt;
         # для удобства вычислений оси заимствуем у нулевой точки и укорачиваем их в два раза
@@ -556,11 +556,11 @@ class ElementsTransformMixin():
         pivot_point_index = (index+2) % points_count
         prev_point_index = (pivot_point_index-1) % points_count
         next_point_index = (pivot_point_index+1) % points_count
-        prev_point = self.selection_bounding_box[prev_point_index]
-        next_point = self.selection_bounding_box[next_point_index]
-        spp = QPointF(self.selection_bounding_box[pivot_point_index])
+        prev_point = self.selection_box[prev_point_index]
+        next_point = self.selection_box[next_point_index]
+        spp = QPointF(self.selection_box[pivot_point_index])
 
-        self.scaling_pivot_center_point = self.selection_bounding_box_center
+        self.scaling_pivot_center_point = self.selection_box_center
 
         __x_axis = QVector2D(next_point - spp).toPointF()
         __y_axis = QVector2D(prev_point - spp).toPointF()
@@ -573,9 +573,9 @@ class ElementsTransformMixin():
         pivot_point_index = (index+2) % points_count
         prev_point_index = (pivot_point_index-1) % points_count
         next_point_index = (pivot_point_index+1) % points_count
-        prev_point = self.selection_bounding_box[prev_point_index]
-        next_point = self.selection_bounding_box[next_point_index]
-        self.scaling_pivot_corner_point = QPointF(self.selection_bounding_box[pivot_point_index])
+        prev_point = self.selection_box[prev_point_index]
+        next_point = self.selection_box[next_point_index]
+        self.scaling_pivot_corner_point = QPointF(self.selection_box[pivot_point_index])
 
         x_axis = QVector2D(next_point - self.scaling_pivot_corner_point).toPointF()
         y_axis = QVector2D(prev_point - self.scaling_pivot_corner_point).toPointF()
@@ -656,7 +656,7 @@ class ElementsTransformMixin():
                 x_sign = math.copysign(1.0, QVector2D.dotProduct(x_axis, QVector2D(self.scaling_vector).normalized()))
                 y_sign = math.copysign(1.0, QVector2D.dotProduct(y_axis, QVector2D(self.scaling_vector).normalized()))
                 if multi_element_mode:
-                    aspect_ratio = self.selection_bounding_box_aspect_ratio
+                    aspect_ratio = self.selection_box_aspect_ratio
                 else:
                     aspect_ratio = element.aspect_ratio()
                 psv = x_sign*aspect_ratio*x_axis.toPointF() + y_sign*y_axis.toPointF()
@@ -776,24 +776,24 @@ class ElementsTransformMixin():
 
     def elementsDrawSelectionTransformBox(self, painter):
         self.rotation_activation_areas = []
-        if self.selection_bounding_box is not None:
+        if self.selection_box is not None:
 
             painter.setOpacity(self.canvas_selection_transform_box_opacity)
             pen = QPen(self.selection_color, 4)
             painter.setPen(pen)
             painter.setBrush(Qt.NoBrush)
-            painter.drawPolygon(self.selection_bounding_box)
+            painter.drawPolygon(self.selection_box)
 
             default_pen = painter.pen()
 
             # roration activation areas
             painter.setPen(QPen(Qt.red))
-            for index, point in enumerate(self.selection_bounding_box):
-                points_count = self.selection_bounding_box.size()
+            for index, point in enumerate(self.selection_box):
+                points_count = self.selection_box.size()
                 prev_point_index = (index-1) % points_count
                 next_point_index = (index+1) % points_count
-                prev_point = self.selection_bounding_box[prev_point_index]
-                next_point = self.selection_bounding_box[next_point_index]
+                prev_point = self.selection_box[prev_point_index]
+                next_point = self.selection_box[next_point_index]
 
                 a = QVector2D(point - prev_point).normalized().toPointF()
                 b = QVector2D(point - next_point).normalized().toPointF()
@@ -816,7 +816,7 @@ class ElementsTransformMixin():
             default_pen.setCapStyle(Qt.RoundCap)
             painter.setPen(default_pen)
 
-            for index, point in enumerate(self.selection_bounding_box):
+            for index, point in enumerate(self.selection_box):
                 painter.drawPoint(point)
 
             if self.canvas_debug_transform_widget and self.scaling_ongoing and self.scaling_pivot_point is not None:

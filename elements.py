@@ -495,9 +495,9 @@ class ElementsMixin(ElementsTransformMixin, ElementsTextEditElementMixin, Elemen
 
         self.init2024Tools()
 
-        self.board_snapping_init()
+        self.canvas_snapping_init()
 
-        self.board_PTWS_init()
+        self.canvas_PTWS_init()
 
     def elementsInvertBoolAttribute(self, attr_name):
         setattr(self, attr_name, not getattr(self, attr_name))

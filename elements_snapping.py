@@ -40,7 +40,7 @@ def disable_cursor_snapping(snapping_obj):
 
 class CanvasSnappingMixin():
 
-    def board_draw_snapping_targets(self, painter):
+    def draw_snapping_targets(self, painter):
         if self.SNAPPING.elements_snapping:
             painter.save()
             if self.SNAPPING.show_point_targets:
@@ -53,7 +53,7 @@ class CanvasSnappingMixin():
                 anchor.draw(self, painter)
             painter.restore()
 
-    def board_snapping_init(self):
+    def canvas_snapping_init(self):
         self.SNAPPING = SNAPPING = type('SnappingData', (), {})()
 
         SNAPPING.elements_snapping = True
@@ -69,9 +69,9 @@ class CanvasSnappingMixin():
         SNAPPING.selection_box_board_mapped = None
         SNAPPING._temp_no_cursor_snapping = False
 
-        SNAPPING.board_snapping_activation_dist = 50.0
+        SNAPPING.canvas_snapping_activation_dist = 50.0
 
-    def board_items_snapping_finish(self):
+    def canvas_items_snapping_finish(self):
         SNAPPING = self.SNAPPING
         if SNAPPING.elements_snapping:
             SNAPPING.point_targets.clear()
@@ -81,14 +81,14 @@ class CanvasSnappingMixin():
             SNAPPING.anchors_sorted = False
             SNAPPING.activated_targets.clear()
 
-    def board_snapping_refresh_targets(self):
+    def canvas_snapping_refresh_targets(self):
         SNAPPING = self.SNAPPING
         if SNAPPING.elements_snapping:
             SNAPPING.point_targets.clear()
             SNAPPING.line_targets.clear()
             SNAPPING.activated_targets.clear()
 
-    def board_snapping_define_targets(self):
+    def canvas_snapping_define_targets(self):
         # self.SNAPPING.point_targets.clear()
         # self.SNAPPING.line_targets.clear()
 
@@ -169,7 +169,7 @@ class CanvasSnappingMixin():
                         dist = QVector2D(QPointF(0, snap_pos.y()) - QPointF(0, cursor_pos.y()))
                     elif self.y_snapping is None:
                         dist = QVector2D(QPointF(snap_pos.x(), 0) - QPointF(cursor_pos.x(), 0))
-                return canvas_self.board_snapping_map_dist_to_viewport(dist).length()
+                return canvas_self.canvas_snapping_map_dist_to_viewport(dist).length()
 
         if not (self.SNAPPING.point_targets or self.SNAPPING.line_targets):
             if False:
@@ -187,7 +187,7 @@ class CanvasSnappingMixin():
             else:
 
                 viewport_rect = self.rect()
-                board_mapped_viewport_rect = self.elementsMapRectToCanvas(viewport_rect)
+                canvas_mapped_viewport_rect = self.elementsMapRectToCanvas(viewport_rect)
                 def append_point(*args):
                     self.SNAPPING.point_targets.append(SnappingTarget(*args))
                 def append_line(*args):
@@ -198,7 +198,7 @@ class CanvasSnappingMixin():
                     if bi not in self.selected_items:
                         sa = bi.get_selection_area(canvas=self, apply_global_scale=False)
                         sa_br = sa.boundingRect()
-                        if sa_br.intersects(board_mapped_viewport_rect):
+                        if sa_br.intersects(canvas_mapped_viewport_rect):
                             # TODO: (24 мар 26) лэйаут создаётся так,
                             # что айтемы прилегают вплотную друг к другу,
                             # поэтому для одной и той же позициии может быть два таргета,
@@ -219,7 +219,7 @@ class CanvasSnappingMixin():
                             append_point(sa_br.right(), sa_br.top())
                             append_point(sa_br.right(), sa_br.bottom())
 
-    def board_snapping_define_anchors(self, item):
+    def canvas_snapping_define_anchors(self, item):
 
         SNPG = self.SNAPPING
 
@@ -244,19 +244,19 @@ class CanvasSnappingMixin():
 
             if len(self.selected_items) > 1:
                 sb = self.selection_box
-                self.selection_box_board_mapped = QPolygonF([
-                                self.board_MapToBoard(sb[0]),
-                                self.board_MapToBoard(sb[1]),
-                                self.board_MapToBoard(sb[2]),
-                                self.board_MapToBoard(sb[3]),
+                self.selection_box_canvas_mapped = QPolygonF([
+                                self.canvas_MapToBoard(sb[0]),
+                                self.canvas_MapToBoard(sb[1]),
+                                self.canvas_MapToBoard(sb[2]),
+                                self.canvas_MapToBoard(sb[3]),
                             ])
 
-                sa = self.selection_box_board_mapped
-                SNPG.selection_box_board_mapped = self.selection_box_board_mapped
+                sa = self.selection_box_canvas_mapped
+                SNPG.selection_box_canvas_mapped = self.selection_box_canvas_mapped
 
             else:
                 sa = item.get_selection_area(canvas=self, apply_global_scale=False)
-                SNPG.selection_box_board_mapped = None
+                SNPG.selection_box_canvas_mapped = None
 
             sa_br = sa.boundingRect()
             center = sa_br.center()
@@ -289,9 +289,9 @@ class CanvasSnappingMixin():
 
 
 
-    def board_items_scaling_snapping(self, cursor_mod, board_mapped_cursor_pos, cursor_pos_helper, proportional_scaling_mode):
+    def canvas_items_scaling_snapping(self, cursor_mod, canvas_mapped_cursor_pos, cursor_pos_helper, proportional_scaling_mode):
 
-        cursor_pos = scaling_vector = board_mapped_cursor_pos
+        cursor_pos = scaling_vector = canvas_mapped_cursor_pos
 
         if self.SNAPPING._temp_no_cursor_snapping:
             return cursor_pos
@@ -304,8 +304,8 @@ class CanvasSnappingMixin():
 
         SNPG = self.SNAPPING
 
-        self.board_snapping_define_targets()
-        ACTIVATION_DIST = self.SNAPPING.board_snapping_activation_dist
+        self.canvas_snapping_define_targets()
+        ACTIVATION_DIST = self.SNAPPING.canvas_snapping_activation_dist
         DESACTIVATION_DIST = ACTIVATION_DIST + 20.0
 
         SNPG.activated_targets = []
@@ -314,7 +314,7 @@ class CanvasSnappingMixin():
 
             def snap_core_func(st):
                 dist = QVector2D(st.apply_target_metadata_to_pos(cursor_pos) - cursor_pos)
-                snap_dist = self.board_snapping_map_dist_to_viewport(dist).length()
+                snap_dist = self.canvas_snapping_map_dist_to_viewport(dist).length()
                 if snap_dist < ACTIVATION_DIST:
                     return st.apply_target_metadata_to_pos(cursor_pos)
                 return None
@@ -330,11 +330,11 @@ class CanvasSnappingMixin():
                 rv1 = snap_core_func(st1)
                 if rv1 is not None:
                     SNPG.activated_targets.append(st1)
-                    for st2 in self.board_snapping_filter_perpendicular_lines(st1):
+                    for st2 in self.canvas_snapping_filter_perpendicular_lines(st1):
                         rv2 = snap_core_func(st2)
                         if rv2 is not None:
                             SNPG.activated_targets.append(st2)
-                            return self.board_snapping_to_lines_combine_return_values(st1, st2, rv1, rv2)
+                            return self.canvas_snapping_to_lines_combine_return_values(st1, st2, rv1, rv2)
                     return rv1
 
             return cursor_pos
@@ -345,7 +345,7 @@ class CanvasSnappingMixin():
 
             def snap_core_func(st):
                 dist = QVector2D(st.apply_target_metadata_to_pos(cursor_pos_helper) - cursor_pos_helper)
-                snap_dist = self.board_snapping_map_dist_to_viewport(dist).length()
+                snap_dist = self.canvas_snapping_map_dist_to_viewport(dist).length()
                 if snap_dist < ACTIVATION_DIST:
                     # сначала я затупил и хотел вычислять точку пересечения вектора и линии,
                     # но нарисовав схему понял, что можно выехать за счёт использования пропорций в подобных треугольниках
@@ -381,8 +381,8 @@ class CanvasSnappingMixin():
             return cursor_pos
 
 
-    def board_items_translation_snapping(self, board_mapped_cursor_pos):
-        cursor_pos = board_mapped_cursor_pos
+    def canvas_items_translation_snapping(self, canvas_mapped_cursor_pos):
+        cursor_pos = canvas_mapped_cursor_pos
 
         if not self.SNAPPING.elements_snapping:
             return cursor_pos
@@ -400,10 +400,10 @@ class CanvasSnappingMixin():
         SNPG = self.SNAPPING
         item = self.selected_items[0]
 
-        self.board_snapping_define_anchors(item)
-        self.board_snapping_define_targets()
+        self.canvas_snapping_define_anchors(item)
+        self.canvas_snapping_define_targets()
 
-        ACTIVATION_DIST = self.SNAPPING.board_snapping_activation_dist
+        ACTIVATION_DIST = self.SNAPPING.canvas_snapping_activation_dist
         DESACTIVATION_DIST = ACTIVATION_DIST + 20.0
 
         # (7 май 26) TODO: вот это всё лучше отрефакторить позже,
@@ -413,7 +413,7 @@ class CanvasSnappingMixin():
             current_item_position = item.position
             item_start_position = item._position
         else:
-            ce = SNPG.selection_box_board_mapped.boundingRect().center()
+            ce = SNPG.selection_box_canvas_mapped.boundingRect().center()
             cursor_delta = cursor_pos - self.start_translation_pos
             current_item_position = ce + cursor_delta
             item_start_position = ce
@@ -422,7 +422,7 @@ class CanvasSnappingMixin():
             for sa in anchors:
                 snap_offset = sa.offset
                 dist = QVector2D(st.apply_target_metadata_to_pos(snap_offset + current_item_position) - (snap_offset + current_item_position))
-                snap_dist = self.board_snapping_map_dist_to_viewport(dist).length()
+                snap_dist = self.canvas_snapping_map_dist_to_viewport(dist).length()
                 if snap_dist < ACTIVATION_DIST:
                     if sa.snapped and st.get_target_deactivation_dist(sa.cursor_pos, cursor_pos) > DESACTIVATION_DIST:
                         sa.snapped = False
@@ -437,10 +437,10 @@ class CanvasSnappingMixin():
             return None
 
         if not SNPG.anchors_sorted:
-            self.board_snapping_sort_anchors(current_item_position, cursor_pos)
+            self.canvas_snapping_sort_anchors(current_item_position, cursor_pos)
             SNPG.anchors_sorted = True
 
-        self.board_snapping_sort_targets(current_item_position, cursor_pos)
+        self.canvas_snapping_sort_targets(current_item_position, cursor_pos)
 
         SNPG.activated_targets = []
 
@@ -468,16 +468,16 @@ class CanvasSnappingMixin():
             rv1 = snap_core_func(st1, SNPG.line_anchors)
             if rv1 is not None:
                 SNPG.activated_targets.append(st1)
-                for st2 in self.board_snapping_filter_perpendicular_lines(st1):
+                for st2 in self.canvas_snapping_filter_perpendicular_lines(st1):
                     rv2 = snap_core_func(st2, SNPG.line_anchors)
                     if rv2 is not None:
                         SNPG.activated_targets.append(st2)
-                        return self.board_snapping_to_lines_combine_return_values(st1, st2, rv1, rv2)
+                        return self.canvas_snapping_to_lines_combine_return_values(st1, st2, rv1, rv2)
                 return rv1
 
         return cursor_pos
 
-    def board_snapping_to_lines_combine_return_values(self, st1, st2, rv1, rv2):
+    def canvas_snapping_to_lines_combine_return_values(self, st1, st2, rv1, rv2):
         if st1.x_snapping is None:
             if st2.y_snapping is None:
                 return QPointF(rv2.x(), rv1.y())
@@ -490,7 +490,7 @@ class CanvasSnappingMixin():
             else:
                 Exception('')
 
-    def board_snapping_filter_perpendicular_lines(self, ref_target):
+    def canvas_snapping_filter_perpendicular_lines(self, ref_target):
         filtered = []
         for lt in self.SNAPPING.line_targets:
             if ref_target.x_snapping is None:
@@ -501,10 +501,10 @@ class CanvasSnappingMixin():
                     filtered.append(lt)
         return filtered
 
-    def board_snapping_sort_anchors(self, item_position, cursor_pos):
+    def canvas_snapping_sort_anchors(self, item_position, cursor_pos):
         self.SNAPPING.anchors.sort(key=lambda sa: QVector2D(sa.offset + item_position - cursor_pos).length())
 
-    def board_snapping_sort_targets(self, item_position, cursor_pos):
+    def canvas_snapping_sort_targets(self, item_position, cursor_pos):
         for st in self.SNAPPING.point_targets:
             st._dist_value = QVector2D(st.apply_target_metadata_to_pos(cursor_pos) - cursor_pos).length()
         for st in self.SNAPPING.line_targets:
@@ -513,7 +513,7 @@ class CanvasSnappingMixin():
         self.SNAPPING.point_targets.sort(key=lambda o: o._dist_value)
         self.SNAPPING.line_targets.sort(key=lambda o: o._dist_value)
 
-    def board_snapping_map_dist_to_viewport(self, dist_vector):
+    def canvas_snapping_map_dist_to_viewport(self, dist_vector):
         return dist_vector * QVector2D(self.canvas_scale_x, self.canvas_scale_y)
 
 
@@ -526,14 +526,14 @@ class CanvasSnappingMixin():
 
 
 
-    def board_PTWS_init(self):
+    def canvas_PTWS_init(self):
         # parameterized transform widget scaling
         self.PTWS = False
         self.PTWS_draw_monitor = False
         self.PTWS_scaling_active_point_index = None
         self.PTWS_scaling_active_point_pos = QPointF()
 
-    def board_SCALE_selected_items_draw_monitor(self, painter):
+    def canvas_SCALE_selected_items_draw_monitor(self, painter):
         if not self.PTWS_draw_monitor:
             return
         if self.selection_box is None:
@@ -560,7 +560,7 @@ class CanvasSnappingMixin():
         c /= 4.0
         return c
 
-    def board_SCALE_selected_items_choose_nearest_corner(self):
+    def canvas_SCALE_selected_items_choose_nearest_corner(self):
         position = self.mapFromGlobal(QCursor().pos())
         if self.selection_box is not None:
             enumerated = list(enumerate(self.selection_box))
@@ -577,7 +577,7 @@ class CanvasSnappingMixin():
             else:
                 self.PTWS_scaling_active_point_pos = self.selection_box[index]
 
-    def board_SCALE_selected_items(self, up=False, down=False, toggle_monitor=False):
+    def canvas_SCALE_selected_items(self, up=False, down=False, toggle_monitor=False):
 
         if not self.selected_items:
             return self.show_center_label("Nothing selected")
@@ -594,7 +594,7 @@ class CanvasSnappingMixin():
                 VECTOR_LENGTH_FACTOR = -VECTOR_LENGTH_FACTOR
 
             self.PTWS = True
-            self.board_SCALE_selected_items_choose_nearest_corner()
+            self.canvas_SCALE_selected_items_choose_nearest_corner()
 
             direction = QVector2D(self.PTWS_scaling_active_point_pos -
                                     self.__selection_box_qpolygon_centroid()).normalized()
@@ -605,11 +605,11 @@ class CanvasSnappingMixin():
             self.scaling_active_point_index = self.PTWS_scaling_active_point_index
 
             with disable_cursor_snapping(self.SNAPPING):
-                self.board_START_selected_items_SCALING(None)
-                self.board_DO_selected_items_SCALING(parameter_pos)
-                self.board_FINISH_selected_items_SCALING(None)
+                self.canvas_START_selected_items_SCALING(None)
+                self.canvas_DO_selected_items_SCALING(parameter_pos)
+                self.canvas_FINISH_selected_items_SCALING(None)
 
-            self.board_SCALE_selected_items_choose_nearest_corner()
+            self.canvas_SCALE_selected_items_choose_nearest_corner()
             self.PTWS = False
 
             # restore scale values signs, they may be corrupted by scaling one item with pivot in the center
@@ -620,7 +620,7 @@ class CanvasSnappingMixin():
         elif toggle_monitor:
             self.PTWS_draw_monitor = not self.PTWS_draw_monitor
             if self.PTWS_draw_monitor:
-                self.board_SCALE_selected_items_choose_nearest_corner()
+                self.canvas_SCALE_selected_items_choose_nearest_corner()
 
 
 # для запуска программы прямо из этого файла при разработке и отладке

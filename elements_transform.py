@@ -386,7 +386,7 @@ class ElementsTransformMixin():
 
     def canvas_DO_selected_elements_TRANSLATION(self, event_pos):
         if self.start_translation_pos:
-            cursor_pos = self.board_items_translation_snapping(QPointF(self.elementsMapToCanvas(event_pos)))
+            cursor_pos = self.canvas_items_translation_snapping(QPointF(self.elementsMapToCanvas(event_pos)))
             delta = cursor_pos - self.start_translation_pos
             if self.translation_ongoing:
                 for el in self.elementsFilter():
@@ -405,7 +405,7 @@ class ElementsTransformMixin():
                 el._position = None
             el._children_items = []
         self.translation_ongoing = False
-        self.board_items_snapping_finish()
+        self.canvas_items_snapping_finish()
 
     def canvas_CANCEL_selected_elements_TRANSLATION(self):
         if self.translation_ongoing:
@@ -651,7 +651,7 @@ class ElementsTransformMixin():
 
         for el in self.selected_items:
             ep = self.elementsMapToCanvas(QPointF(event_pos))
-            cursor_scaling_vector =  self.board_items_scaling_snapping(True, ep, None, proportional_scaling) - pivot # не вытаскивать вычисления вектора из цикла!
+            cursor_scaling_vector =  self.canvas_items_scaling_snapping(True, ep, None, proportional_scaling) - pivot # не вытаскивать вычисления вектора из цикла!
 
             # принудительно задаётся минимальный скейл, значение в экранных координатах
             # MIN_LENGTH = 100.0
@@ -734,7 +734,7 @@ class ElementsTransformMixin():
                 el.position = QPointF(el._position_init)
         else:
             self.prepare_selection_box_widget()
-        self.board_items_snapping_finish()
+        self.canvas_items_snapping_finish()
 
     def canvas_CANCEL_selected_elements_SCALING(self):
         if self.scaling_ongoing:

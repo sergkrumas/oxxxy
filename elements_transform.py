@@ -305,9 +305,9 @@ class ElementsTransformMixin():
             if element._selected and element.oxxxy_type not in [self.ToolID.removing]:
                 self.selected_items.append(element)
         if update_widget:
-            self.update_selection_box_widget()
+            self.canvas_update_selection_box_widget()
 
-    def update_selection_box_widget(self):
+    def canvas_update_selection_box_widget(self):
         self.selection_bounding_box = None
         if len(self.selected_items) == 1:
             self.selection_bounding_box = self.selected_items[0].get_selection_area(canvas=self)
@@ -358,26 +358,12 @@ class ElementsTransformMixin():
 
 
 
-    def canvas_START_selected_elements_TRANSLATION(self, event_pos, viewport_zoom_changed=False):
+    def canvas_START_selected_elements_TRANSLATION(self, event_pos):
         self.start_translation_pos = self.elementsMapToCanvas(event_pos)
-        if viewport_zoom_changed:
-            for element in self.elementsFilter():
-                element.position = element._position
 
         for element in self.elementsFilter():
             element._position = QPointF(element.position)
-            if not viewport_zoom_changed:
-                element._position_init = QPointF(element.position)
-            element._children_items = []
-            # if element.type == BoardItem.types.ITEM_FRAME:
-            #     this_frame_area = element.calc_area
-            #     item_frame_area = element.get_selection_area(canvas=self)
-                # for el in self.elementsFilter():
-                #     el_area = el.get_selection_area(canvas=self)
-                #     center_point = el_area.boundingRect().center()
-                #     if item_frame_area.containsPoint(QPointF(center_point), Qt.WindingFill):
-                #         if el.type != BoardItem.types.ITEM_FRAME or (el.type == BoardItem.types.ITEM_FRAME and el.calc_area < this_frame_area):
-                #             board_item._children_items.append(el)
+            element._position_init = QPointF(element.position)
 
     def canvas_ALLOW_selected_elements_TRANSLATION(self, event_pos):
         if self.start_translation_pos:
@@ -394,14 +380,12 @@ class ElementsTransformMixin():
 
     def canvas_DO_selected_elements_TRANSLATION(self, event_pos):
         if self.start_translation_pos:
-            delta = QPointF(self.elementsMapToCanvas(event_pos)) - self.start_translation_pos
+            cursor_pos = QPointF(self.elementsMapToCanvas(event_pos))
+            delta = cursor_pos - self.start_translation_pos
             if self.translation_ongoing:
                 for element in self.elementsFilter():
                     if element._selected:
                         element.position = element._position + delta
-                        # if element.type == BoardItem.types.ITEM_FRAME:
-                        #     for ch_bi in element._children_items:
-                        #         ch_bi.position = ch_bi._position + delta
                 self.prepare_selection_box_widget()
         else:
             self.translation_ongoing = False
@@ -419,7 +403,7 @@ class ElementsTransformMixin():
     def canvas_CANCEL_selected_elements_TRANSLATION(self):
         if self.translation_ongoing:
             self.canvas_FINISH_selected_elements_TRANSLATION(None, cancel=True)
-            self.update_selection_box_widget()
+            self.canvas_update_selection_box_widget()
             self.transform_cancelled = True
             print('cancel translation')
 
@@ -441,7 +425,7 @@ class ElementsTransformMixin():
                 # if bi.type != BoardItem.types.ITEM_FRAME:
                     # if bi._position is not None:
                     #     bi.position = bi._position
-            self.update_selection_box_widget()
+            self.canvas_update_selection_box_widget()
 
         self.__selection_bounding_box = QPolygonF(self.selection_bounding_box)
         pivot = self.selection_bounding_box.boundingRect().center()
@@ -535,7 +519,7 @@ class ElementsTransformMixin():
     def canvas_CANCEL_selected_elements_ROTATION(self):
         if self.rotation_ongoing:
             self.canvas_FINISH_selected_elements_ROTATION(None, cancel=True)
-            self.update_selection_box_widget()
+            self.canvas_update_selection_box_widget()
             self.transform_cancelled = True
             self.update()
             print('cancel rotation')
@@ -557,7 +541,7 @@ class ElementsTransformMixin():
                 if element._position is not None:
                     element.position = element._position
 
-            self.update_selection_box_widget()
+            self.canvas_update_selection_box_widget()
 
         self.__selection_bounding_box = QPolygonF(self.selection_bounding_box)
 
@@ -711,7 +695,7 @@ class ElementsTransformMixin():
                 element.position = new_position
 
         # bounding box update
-        self.update_selection_box_widget()
+        self.canvas_update_selection_box_widget()
 
     def canvas_FINISH_selected_elements_SCALING(self, event, cancel=False):
         self.scaling_ongoing = False
@@ -729,7 +713,7 @@ class ElementsTransformMixin():
     def canvas_CANCEL_selected_elements_SCALING(self):
         if self.scaling_ongoing:
             self.canvas_FINISH_selected_elements_SCALING(None, cancel=True)
-            self.update_selection_box_widget()
+            self.canvas_update_selection_box_widget()
             self.transform_cancelled = True
             self.update()
             print('cancel scaling')

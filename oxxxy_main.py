@@ -572,6 +572,8 @@ class CanvasEditor(QWidget, ElementsMixin, EditorAutotestMixin):
 
         self.draw_uncapture_zones_mode_info(painter)
 
+        self.board_draw_snapping_targets(painter)
+
         pos = viewport_input_rect.bottomRight().toPoint()
         self.elementsDrawDateTime(painter, pos)
 

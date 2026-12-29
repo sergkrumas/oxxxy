@@ -1775,7 +1775,7 @@ class CanvasEditor(QWidget, ElementsMixin, EditorAutotestMixin):
         # триггера, он может вызвать их со своими аргументами, которые нам здесь не нужны.
         # Однако, если их не экранировать через лямбду, они перепишут значения именованых
         # аргументов в колбэках. Таким образом, благодаря лямбде ниже, мы их отбрасываем.
-        action.triggered.connect(lambda: callback()) 
+        action.triggered.connect(lambda: callback())
         return action
 
     def contextMenuEvent(self, event):
@@ -1831,7 +1831,7 @@ class CanvasEditor(QWidget, ElementsMixin, EditorAutotestMixin):
             if self.tools_window:
                 self.tools_window.show()
         addItem(Globals.icon_refresh, "Переснять скриншот", do_reshot)
-        addItem("Автоколлаж", self.elementsAutoCollagePictures).setEnabled(capture_is_set) 
+        addItem("Автоколлаж", self.elementsAutoCollagePictures).setEnabled(capture_is_set)
         addItem("Выложить сеткой", self.arrange_in_grid_menu)
         addItem("Подогнать все картинки по размеру под одну", self.elementsFitImagesToSize).setEnabled(capture_is_set)
 
@@ -1889,7 +1889,7 @@ class CanvasEditor(QWidget, ElementsMixin, EditorAutotestMixin):
                 self.SNAPPING.show_point_targets,
                 partial(toggle_boolean_var_generic, self.SNAPPING, 'show_point_targets')
             ),
-            (   
+            (
                 "Сохранить результат в лукошко",
                 Globals.save_to_memory_mode,
                 self.elementsStartSaveToMemoryMode
@@ -1904,7 +1904,7 @@ class CanvasEditor(QWidget, ElementsMixin, EditorAutotestMixin):
                 self.capture_region_widget_enabled,
                 partial(toggle_boolean_var_generic, self, 'capture_region_widget_enabled')
             ),
-            (   
+            (
                 "Фон",
                 self.show_background,
                 partial(toggle_boolean_var_generic, self, 'show_background')

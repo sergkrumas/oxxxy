@@ -548,7 +548,7 @@ class ElementsMixin(ElementsTransformMixin, ElementsTextEditElementMixin, Elemen
 
         # - (26 дек 26) код ниже вызывает блокировку слайдеров:
         # они вроде бы устанавливаются в нужное значение,
-        # но потом слайдеры отскивают обратно, в итоге UI полностью теряет работоспособность 
+        # но потом слайдеры отскивают обратно, в итоге UI полностью теряет работоспособность
         # if el:
         #     # чтобы активный элемент выделялся кликом, а не прямоугольником
         #     if el.width: # предотвращение краша при нанесении
@@ -3232,7 +3232,7 @@ class ElementsMixin(ElementsTransformMixin, ElementsTextEditElementMixin, Elemen
     def elmentsFinishUserInput(self):
         self.user_input_started = False
         self.is_rect_defined = True
-        self.drag_inside_capture_zone = False        
+        self.drag_inside_capture_zone = False
 
     def elementsSetCaptureToCurrentMonitor(self):
         desktop = QDesktopWidget()

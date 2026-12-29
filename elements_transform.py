@@ -845,5 +845,5 @@ class ElementsTransformMixin():
 # для запуска программы прямо из этого файла при разработке и отладке
 if __name__ == '__main__':
     import subprocess
-    subprocess.Popen([sys.executable, "-u", "oxxxy.py"])
+    subprocess.Popen([sys.executable, "-u", "oxxxy_main.py"])
     sys.exit()

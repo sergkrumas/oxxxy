@@ -27,7 +27,8 @@ from PyQt5.QtCore import (QRectF, QPoint, pyqtSignal, QSizeF, Qt, QPointF, QSize
 from PyQt5.QtGui import (QPixmap, QBrush, QRegion, QRadialGradient, QColor,
                                         QPen, QPainterPath, QPolygon, QLinearGradient, QPainter)
 
-from _utils import (dot, )
+from _utils import (dot, fit)
+from functools import partial
 
 __all__ = (
     'CustomSlider',
@@ -38,6 +39,7 @@ class CustomSlider(QWidget):
     TYPE_SCALAR = 0
     TYPE_COLOR = 1
     TYPE_PALETTE = 2
+    TYPE_RELATIVE_SCALAR = 3
 
     colorGrads = QLinearGradient(0, 0, 1, 0)
     colorGrads.setCoordinateMode(colorGrads.ObjectBoundingMode)
@@ -54,6 +56,7 @@ class CustomSlider(QWidget):
     value_changed = pyqtSignal()
     value_changing_initiated = pyqtSignal()
     value_changing_finished = pyqtSignal()
+    value_changing = pyqtSignal()
 
     def __init__(self, _type, width, default_value, flat_look):
         super().__init__()
@@ -66,6 +69,8 @@ class CustomSlider(QWidget):
             self.default_value = default_value
             self.value = self.default_value
             self.palette_index = 0
+        if _type == self.TYPE_RELATIVE_SCALAR:
+            self.value = 0.5
         self.offset = 15
         self.changing = False
         self.control_width = 18
@@ -82,7 +87,7 @@ class CustomSlider(QWidget):
             if self.palette_index > len(self.palette_colors) - 1:
                 self.palette_index = 0
             self.setFixedWidth(len(self.palette_colors)*self.palette_radius*3)
-        #pylint
+
         self._inner_rect = QRect()
         self.image = None
         self.raw_value = 1.0
@@ -168,7 +173,8 @@ class CustomSlider(QWidget):
         painter.setRenderHint(QPainter.HighQualityAntialiasing, True)
         # painter.fillRect(self.rect(), QColor("#303940"))
         if self.isEnabled():
-            if self.type == self.TYPE_SCALAR:
+
+            if self.type in [self.TYPE_SCALAR, ]:
                 painter.setClipping(True)
                 self.mask(painter, "b")
                 self.draw_bar(painter, QColor("#1d2328"))
@@ -181,6 +187,10 @@ class CustomSlider(QWidget):
                 self.draw_bar(painter, Qt.gray)
                 # no more mask
                 painter.setClipping(False)
+
+            elif self.type in [self.TYPE_RELATIVE_SCALAR]:
+                self.draw_bar(painter, Qt.gray)
+
             elif self.type == self.TYPE_COLOR:
                 # gradient
                 gradient_path = QPainterPath()
@@ -206,6 +216,7 @@ class CustomSlider(QWidget):
                 painter.setClipRect(black_rect)
                 painter.fillPath(gradient_path, Qt.black)
                 painter.setClipping(False)
+
             elif self.type == self.TYPE_PALETTE:
                 for n, color, point in self.get_color_list_points():
                     pen = QPen(color, self.palette_radius)
@@ -216,7 +227,7 @@ class CustomSlider(QWidget):
                     painter.setPen(pen)
                     painter.drawPoint(point)
 
-            if not self.flat_look or self.type == self.TYPE_COLOR:
+            if not self.flat_look or self.type in [self.TYPE_COLOR, self.TYPE_RELATIVE_SCALAR]:
                 # draw button
                 path = QPainterPath()
                 r = QRectF(self.build_hot_rect(float=True))
@@ -241,7 +252,7 @@ class CustomSlider(QWidget):
                 painter.drawEllipse(r2)
                 painter.setPen(QPen(QColor(100, 100, 150), 1))
                 painter.drawEllipse(r.adjusted(1,1,-1,-1))
-                if self.type == self.TYPE_SCALAR:
+                if self.type in [self.TYPE_SCALAR, self.TYPE_RELATIVE_SCALAR]:
                     color = QColor(220, 220, 220)
                     painter.setBrush(color)
                     painter.drawEllipse(r2)
@@ -251,6 +262,7 @@ class CustomSlider(QWidget):
                     # r2.moveTop(r2.top()+10)
                     # r2.adjust(1, 1, -1, -1)
                     painter.drawEllipse(r2)
+
         painter.end()
         super().paintEvent(event)
 
@@ -308,12 +320,20 @@ class CustomSlider(QWidget):
                 if l < self.palette_radius*2:
                     self.palette_index = n
 
+    def value_to_relative_scale_factor(self):
+        if self.value == 0.5:
+            return 1.0
+        elif self.value < 0.5:
+            return fit(self.value, 0.0, 0.5, 0.5, 1.0)
+        elif self.value > 0.5:
+            return fit(self.value, 0.5, 1.0, 1.0, 2.0)
+
     def mousePressEvent(self, event):
         if event.button() == Qt.LeftButton:
             self.set_value(event)
             if self.build_hot_rect().contains(event.pos()):
                 self.changing = True
-            self.value_changing_initiated.emit()
+                self.value_changing_initiated.emit()
         self.update()
         super().mousePressEvent(event)
 
@@ -322,6 +342,7 @@ class CustomSlider(QWidget):
             if self.changing:
                 self.set_value(event)
                 self.value_changed.emit()
+                self.value_changing.emit()
         self.update()
         super().mouseMoveEvent(event)
 
@@ -332,7 +353,9 @@ class CustomSlider(QWidget):
             if self.build_click_rect().contains(event.pos()):
                 self.set_value(event)
                 self.value_changed.emit()
-            self.value_changing_finished.emit()
+                self.value_changing_finished.emit()
+            if self.type == self.TYPE_RELATIVE_SCALAR:
+                self._value = 0.5
         self.update()
         super().mouseReleaseEvent(event)
 
@@ -344,16 +367,30 @@ def main():
     w.setStyleSheet(style)
 
     l = QVBoxLayout()
-    l.addWidget(
-        CustomSlider(CustomSlider.TYPE_COLOR, 400, 1.0, False))
-    l.addWidget(
-        CustomSlider(CustomSlider.TYPE_SCALAR, 400, 1.0, False))
-    l.addWidget(
-        CustomSlider(CustomSlider.TYPE_COLOR, 400, 1.0, True))
-    l.addWidget(
-        CustomSlider(CustomSlider.TYPE_SCALAR, 400, 1.0, True))
-    l.addWidget(
-        CustomSlider(CustomSlider.TYPE_PALETTE, 400, 2, True))
+    l.addWidget(CustomSlider(CustomSlider.TYPE_COLOR, 400, 1.0, False))
+    l.addWidget(CustomSlider(CustomSlider.TYPE_SCALAR, 400, 1.0, False))
+    l.addWidget(CustomSlider(CustomSlider.TYPE_COLOR, 400, 1.0, True))
+    l.addWidget(CustomSlider(CustomSlider.TYPE_SCALAR, 400, 1.0, True))
+    l.addWidget(CustomSlider(CustomSlider.TYPE_PALETTE, 400, 2, True))
+
+
+
+
+
+
+
+    cs = CustomSlider(CustomSlider.TYPE_RELATIVE_SCALAR, 400, 0.5, False)
+    l.addWidget(cs)
+
+
+    def print_cs(obj):
+        print(obj.value_to_relative_scale_factor())
+
+
+    cs.value_changing_initiated.connect(partial(print_cs, cs))
+    cs.value_changing.connect(partial(print_cs, cs))
+    cs.value_changing_finished.connect(partial(print_cs, cs))
+
 
     w.setLayout(l)
 
